@@ -1,0 +1,62 @@
+@font-face {
+  font-family: ArcadePixel;
+  src: url('../../prison-life/Galmuri11-Bold.woff2') format('woff2');
+  font-display: swap;
+}
+html.arcade-opening {
+  background: #040920;
+}
+html.arcade-opening body > :not(arcade-play) {
+  visibility: hidden !important;
+}
+arcade-play {
+  display: contents;
+}
+html:not(.arcade-opening) body {
+  background:
+    linear-gradient(#020720dc, #030616ed),
+    var(--cover) center / cover no-repeat;
+}
+body :is(.ma-dpad, .ma-acts) .ma-btn {
+  font-family: ArcadePixel, monospace;
+  background: #172748e8;
+  border: 2px solid #61779e;
+  border-radius: 5px;
+  box-shadow: inset 0 -4px #060e29;
+}
+body :is(.ma-dpad, .ma-acts) .ma-active {
+  color: #091124;
+  background: var(--accent);
+  border-color: white;
+}
+body :is(.panel, .menu, .screen, .card) :is(.primary, .main-button, .btn),
+body :is(#pause-menu, #game-over, #game-over-screen, #pause-screen) {
+  font-family: ArcadePixel, monospace;
+}
+body :is(#pause-menu, #game-over, #game-over-screen, #pause-screen).active {
+  border-radius: 5px;
+  border: 2px solid #61779e;
+  background: #0d1731f7;
+}
+
+/* Keep the corner navigation clear of the first score column. */
+@media (min-width: 720px) and (min-height: 480px) {
+  [data-arcade-frame='standard']:has(> #back) > #hud {
+    left: 120px;
+  }
+}
+@media (max-width: 719px), (max-height: 479px) {
+  [data-arcade-frame='standard'] > a:is(#back, .back) {
+    width: 30px;
+    min-width: 30px;
+    padding: 0;
+    font-size: 0;
+    gap: 0;
+  }
+  [data-arcade-frame='standard'] > a:is(#back, .back)::before {
+    content: '←';
+    font:
+      16px ArcadePixel,
+      monospace;
+  }
+}

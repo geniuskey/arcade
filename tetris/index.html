@@ -36,6 +36,9 @@
     }
   </style>
   <script src="../arcade-storage.js"></script>
+  <link rel="stylesheet" href="../assets/arcade/play.css">
+  <script src="../assets/arcade/games.js" data-game="tetris"></script>
+  <script src="../assets/arcade/play.js"></script>
 </head>
 <body>
   <main id="shell"><canvas id="game" width="1120" height="700" aria-label="우주 정거장 블록 쌓기 게임"></canvas><a id="back" class="corner" href="../">← <span class="back-label">Arcade</span></a><button id="sound" class="corner" type="button" aria-label="소리 끄기">♪</button><button id="pause-toggle" class="corner" type="button" aria-label="일시 정지" hidden>Ⅱ</button><div id="callout">TETRIS · BACK TO BACK</div><div id="hint" class="hidden">← → MOVE · ↓ SOFT · ↑ / X ROTATE · SPACE HARD DROP · C HOLD · P PAUSE</div>
@@ -97,7 +100,7 @@
       const comboBonus = combo > 0 ? combo * 50 * level : 0;
       const b2bBonus = isTetris && b2b ? Math.floor(base * .5) : 0;
       score += base + comboBonus + b2bBonus;
-      lines += cleared;
+      lines += cleared;if(cleared>0)ArcadePlay.award(0);if(cleared>=3)ArcadePlay.award(1);if(lines>=40)ArcadePlay.award(2);
       level = 1 + Math.floor(lines / 10);
       if (isTetris) {
         notify(b2b ? 'BACK TO BACK TETRIS' : 'TETRIS · FOUR LINES');
@@ -127,7 +130,7 @@
     function togglePause(){if(paused){paused=false;state='playing';setPanel(null);window.setTetrisMobile?.(true);last=performance.now()}else if(state==='playing'){paused=true;state='paused';setPanel(ui.pause);window.setTetrisMobile?.(false)}}
     function dropInterval(){return Math.max(.075,.82*Math.pow(.82,level-1))}
     function update(dt){if(state!=='playing')return;elapsed+=dt;dropAcc+=dt;const interval=dropInterval();if(dropAcc>=interval){dropAcc%=interval;if(!collision(piece,0,1)){piece.y++;piece.ghost=ghostY();lockTimer=0}else lockTimer=Math.max(lockTimer,.001)}if(collision(piece,0,1)){lockTimer+=dt;if(lockTimer>=.45)lockPiece()}else lockTimer=0;for(const p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=220*dt;p.vx*=Math.pow(.08,dt);p.life-=dt}for(const b of beams)b.life-=2.7*dt;particles=particles.filter(p=>p.life>0);beams=beams.filter(b=>b.life>0);shake*=Math.pow(.001,dt);flash*=Math.pow(.002,dt)}
-    function drawSpace(t){const g=ctx.createRadialGradient(560,300,20,560,350,780);g.addColorStop(0,'#18385b');g.addColorStop(.42,'#11183a');g.addColorStop(.78,'#070a1d');g.addColorStop(1,'#02030a');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);for(const s of stars){ctx.globalAlpha=.3+Math.sin(t*.0017+s.a)*.28;ctx.fillStyle=s.c;ctx.fillRect(s.x,s.y,s.r,s.r)}ctx.globalAlpha=1;ctx.save();ctx.translate(560,890);const pg=ctx.createRadialGradient(-150,-180,20,0,0,610);pg.addColorStop(0,'#b4fff1');pg.addColorStop(.18,'#477fc4');pg.addColorStop(.7,'#292d70');pg.addColorStop(1,'#11142d');ctx.fillStyle=pg;ctx.beginPath();ctx.arc(0,0,610,Math.PI,TAU);ctx.fill();ctx.strokeStyle='rgba(89,246,255,.34)';ctx.lineWidth=8;ctx.beginPath();ctx.arc(0,0,617,Math.PI,TAU);ctx.stroke();ctx.restore()}
+    function drawSpace(t){const g=ctx.createRadialGradient(560,300,20,560,350,780);g.addColorStop(0,'#18385b');g.addColorStop(.42,'#11183a');g.addColorStop(.78,'#070a1d');g.addColorStop(1,'#02030a');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);ArcadePlay.scene(ctx,W,H,0.75);for(const s of stars){ctx.globalAlpha=.3+Math.sin(t*.0017+s.a)*.28;ctx.fillStyle=s.c;ctx.fillRect(s.x,s.y,s.r,s.r)}ctx.globalAlpha=1;ctx.save();ctx.translate(560,890);const pg=ctx.createRadialGradient(-150,-180,20,0,0,610);pg.addColorStop(0,'#b4fff1');pg.addColorStop(.18,'#477fc4');pg.addColorStop(.7,'#292d70');pg.addColorStop(1,'#11142d');ctx.fillStyle=pg;ctx.beginPath();ctx.arc(0,0,610,Math.PI,TAU);ctx.fill();ctx.strokeStyle='rgba(89,246,255,.34)';ctx.lineWidth=8;ctx.beginPath();ctx.arc(0,0,617,Math.PI,TAU);ctx.stroke();ctx.restore()}
     function panel(x,y,w,h,title){ctx.fillStyle='rgba(6,10,25,.78)';ctx.strokeStyle='rgba(255,255,255,.12)';ctx.lineWidth=1.5;ctx.beginPath();ctx.roundRect(x,y,w,h,18);ctx.fill();ctx.stroke();ctx.fillStyle='#9da8bc';ctx.font='900 10px ui-monospace,monospace';ctx.letterSpacing='1px';ctx.fillText(title,x+16,y+22)}
     function drawBlock(px,py,v,size=CELL,alpha=1,ghost=false){if(!v)return;const color=COLORS[v];ctx.save();ctx.globalAlpha=alpha;ctx.translate(px,py);if(ghost){ctx.strokeStyle=color;ctx.lineWidth=2;ctx.setLineDash([5,4]);ctx.strokeRect(3,3,size-6,size-6);ctx.restore();return}ctx.shadowColor=color;ctx.shadowBlur=8;const g=ctx.createLinearGradient(0,0,size,size);g.addColorStop(0,'#fff');g.addColorStop(.13,color);g.addColorStop(1,'#18213a');ctx.fillStyle=g;ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=1;ctx.beginPath();ctx.roundRect(2,2,size-4,size-4,4);ctx.fill();ctx.stroke();ctx.shadowBlur=0;ctx.fillStyle='rgba(255,255,255,.22)';ctx.fillRect(5,5,size-10,3);ctx.restore()}
     function drawMini(type,x,y,size=18){if(!type)return;const m=SHAPES[type],w=m[0].length*size,h=m.length*size,ox=x-w/2,oy=y-h/2;for(let r=0;r<m.length;r++)for(let c=0;c<m[r].length;c++)drawBlock(ox+c*size,oy+r*size,m[r][c],size)}

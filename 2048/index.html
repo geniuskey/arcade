@@ -543,8 +543,15 @@
             body::before, .tile-inner, .tile-merged .tile-inner { animation: none; }
             .tile { transition: none; }
         }
+        #hint { display: flex; align-items: center; gap: 14px; font: 13px ArcadePixel, monospace; }
+        #undo-move { background: #302752; border: 2px solid #7361a5; color: white;
+            padding: 7px 10px; cursor: pointer; font: inherit; }
+        #undo-move:disabled { opacity: .46; cursor: default; }
     </style>
   <script src="../arcade-storage.js"></script>
+  <link rel="stylesheet" href="../assets/arcade/play.css">
+  <script src="../assets/arcade/games.js" data-game="2048"></script>
+  <script src="../assets/arcade/play.js"></script>
 </head>
 
 <body>
@@ -570,7 +577,7 @@
         <div id="tile-container"></div>
     </div>
 
-    <div id="hint">Swipe or use WASD/Arrows to merge tiles</div>
+    <div id="hint">방향키 · WASD · 스와이프 <button id="undo-move" disabled>↶ 무르기</button></div>
 
     <div id="screens">
         <div id="start-screen" class="screen active">
@@ -655,7 +662,7 @@
         function configureGrid(size) {
             gridSize = size;
             document.querySelectorAll('.diff-btn').forEach(btn => {
-                btn.classList.toggle('active', parseInt(btn.innerText, 10) === size);
+                btn.classList.toggle('active', parseInt(btn.textContent, 10) === size);
             });
             document.getElementById('current-diff-display').innerText = `${size}x${size}`;
             container.style.setProperty('--grid-size', size);
@@ -1003,8 +1010,25 @@
             });
         }
 
+        const undoButton = document.getElementById('undo-move');
+        let previousTurn = null;
+        function undoMove() {
+            if (!gameActive || movePending || !previousTurn) return;
+            ({board, score, tileIdCounter} = previousTurn);
+            previousTurn = null;
+            undoButton.disabled = true;
+            scoreEl.innerText = formatScore(score);
+            tileContainer.innerHTML = '';
+            draw();
+            updateBestScoreDisplay();
+            saveGameState();
+            ArcadePlay.chime([440, 330]);
+        }
+        undoButton.onclick = undoMove;
+
         function move(dir) {
             if (!gameActive || movePending) return;
+            const before = {board: serializeBoard(), score, tileIdCounter};
             let moved = false;
 
             const getAt = (r, c, d) => {
@@ -1054,6 +1078,9 @@
             }
 
             if (moved) {
+                previousTurn = before;
+                undoButton.disabled = true;
+                if (score > before.score) ArcadePlay.chime([330, 440 + Math.min(550, score - before.score)]);
                 movePending = true;
                 scoreEl.innerText = formatScore(score);
                 if (score > getBestScore()) bestScoreEl.innerText = formatScore(score);
@@ -1066,6 +1093,11 @@
             if (!movePending) return;
             clearMoveTimer();
             addRandomTile();
+            undoButton.disabled = false;
+            const highest = getMaxTile();
+            if (highest >= 64) ArcadePlay.award(0);
+            if (highest >= 512) ArcadePlay.award(1);
+            if (highest >= 2048) ArcadePlay.award(2);
             draw();
             if (checkGameOver()) gameOver();
             else saveGameState();
@@ -1083,6 +1115,8 @@
         }
 
         function startGame() {
+            previousTurn = null;
+            undoButton.disabled = true;
             document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
             clearMoveTimer();
             gameActive = true;
@@ -1119,6 +1153,7 @@
         }
 
         function gameOver() {
+            undoButton.disabled = true;
             gameActive = false;
             clearMoveTimer();
             finalScoreEl.innerText = formatScore(score);
@@ -1138,6 +1173,7 @@
             if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) e.preventDefault();
             if (!gameActive) return;
 
+            if (e.code === 'KeyZ') undoMove();
             if (e.key === 'ArrowLeft' || e.key.toLowerCase() === 'a') move('left');
             if (e.key === 'ArrowRight' || e.key.toLowerCase() === 'd') move('right');
             if (e.key === 'ArrowUp' || e.key.toLowerCase() === 'w') move('up');

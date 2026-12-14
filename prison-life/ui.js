@@ -327,6 +327,11 @@ function finish() {
     return;
   }
   const won = game.status === 'won';
+  if (won) {
+    const collected = (1 << game.stars) - 1;
+    const previous = Number(ArcadeStorage.getItem('arcade_stars_prison-life'));
+    ArcadeStorage.setItem('arcade_stars_prison-life', previous | collected);
+  }
   const record = won && (!best || game.time < best);
   if (record) {
     best = game.time;

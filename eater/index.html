@@ -378,6 +378,9 @@
         }
     </style>
   <script src="../arcade-storage.js"></script>
+  <link rel="stylesheet" href="../assets/arcade/play.css">
+  <script src="../assets/arcade/games.js" data-game="eater"></script>
+  <script src="../assets/arcade/play.js"></script>
 </head>
 
 <body>
@@ -748,6 +751,7 @@
                 if (d < player.radius) {
                     consumeFx(f.x, f.y, f.color, 5, 4);
                     player.radius = Math.sqrt(player.radius * player.radius + f.radius * f.radius * config.foodValue);
+                    if (player.radius ** 2 >= 150) ArcadePlay.award(0);
                     scoreEl.innerText = Math.floor(player.radius * player.radius);
                     return false;
                 }
@@ -786,6 +790,8 @@
                         consumeFx(en.x, en.y, `hsl(${en.hue}, 90%, 65%)`, 42, 13);
                         screenShake = Math.min(20, 6 + en.radius * .12);
                         player.radius = Math.sqrt(player.radius * player.radius + en.radius * en.radius);
+                        if (player.radius ** 2 >= 150) ArcadePlay.award(0);
+                        ArcadePlay.award(1);
                         scoreEl.innerText = Math.floor(player.radius * player.radius);
                         enemies.splice(i, 1);
                         i--;
@@ -867,6 +873,7 @@
 
         function advanceStage() {
             currentStage++;
+            ArcadePlay.award(2);
             document.getElementById('stage-display').textContent = currentStage;
             const count = Math.min(27, ENEMY_COUNT + (currentStage - 1) * 2);
             enemies = Array.from({ length: count }, spawnEnemy);
@@ -897,7 +904,7 @@
             backdrop.addColorStop(.76, '#070916');
             backdrop.addColorStop(1, '#010207');
             ctx.fillStyle = backdrop;
-            ctx.fillRect(0, 0, cw, ch);
+            ctx.fillRect(0, 0, cw, ch);ArcadePlay.scene(ctx,cw,ch,0.55);
 
             // Far parallax dust makes movement readable even before nearby objects enter view.
             spaceDust.forEach(s => {

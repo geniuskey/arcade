@@ -515,6 +515,10 @@
             .back-btn { top: 8px; left: 8px; }
         }
     </style>
+<script src="../arcade-storage.js"></script>
+  <link rel="stylesheet" href="../assets/arcade/play.css">
+  <script src="../assets/arcade/games.js" data-game="tank-survival"></script>
+  <script src="../assets/arcade/play.js"></script>
 </head>
 
 <body>
@@ -1533,6 +1537,7 @@
 
                         if (enemy.hp <= 0) {
                             score += enemy.score;
+                            ArcadePlay.award(0);
                             triggerEnemyExplosion(enemy);
                             playExplosion();
                             enemies.splice(ei, 1);
@@ -1690,6 +1695,7 @@
                             };
                             const bossBonus = 1000 * stage;
                             score += bossBonus;
+                            ArcadePlay.award(1);
                             enemyBullets = [];
                             bullets = [];
                             particles = particles.filter(p => p.life > 18).slice(-70);
@@ -1788,6 +1794,7 @@
                 if (!gameRunning || scheduledRun !== runId) return;
                 if (gamePaused) { setTimeout(advance, 200); return; }
                 stage++;
+                if (stage === 3) ArcadePlay.award(2);
                 player.hp = Math.min(player.maxHp, player.hp + 30);
                 showStageAnnounce(stage);
                 spawnStageEnemies();

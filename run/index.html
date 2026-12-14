@@ -214,6 +214,9 @@
     }
   </style>
   <script src="../arcade-storage.js"></script>
+  <link rel="stylesheet" href="../assets/arcade/play.css">
+  <script src="../assets/arcade/games.js" data-game="run"></script>
+  <script src="../assets/arcade/play.js"></script>
 </head>
 
 <body>
@@ -447,13 +450,17 @@
         if (item.type === 'shield') {
           state.shield = 1; showToast('Shield online', '#3de1ff'); burst(item.x, item.y, '#3de1ff', 24, 6); tone(620, .16, 'sine', .045);
         } else {
-          state.shards++; state.score += 25 * state.combo; showToast(`Energy +${25 * state.combo}`); burst(item.x, item.y, '#d7ff4f', 14, 4); tone(520 + state.combo * 35, .06, 'sine', .032);
+          state.shards++;
+          if (state.shards === 5) ArcadePlay.award(1);
+          if (state.shards % 5 === 0) state.shield = 1; state.score += 25 * state.combo; showToast(state.shards % 5 === 0 ? '조각 5개 · 보호막 충전' : `에너지 +${25 * state.combo}`); burst(item.x, item.y, '#d7ff4f', 14, 4); tone(520 + state.combo * 35, .06, 'sine', .032);
         }
         updateHud();
       }
 
       function passGate(gate) {
         gate.passed = true; state.gatesPassed++;
+        if (state.gatesPassed === 1) ArcadePlay.award(0);
+        if (state.gatesPassed === 20) ArcadePlay.award(2);
         const halfH = 12;
         const clearance = Math.min(rocket.y - halfH - gate.top, gate.top + gate.gap - (rocket.y + halfH));
         if (!gate.broken && clearance < 31) {
@@ -538,7 +545,7 @@
       }
 
       function drawBackground(time) {
-        const bg = ctx.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, '#090a16'); bg.addColorStop(.55, '#060711'); bg.addColorStop(1, '#090713'); ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+        const bg = ctx.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, '#090a16'); bg.addColorStop(.55, '#060711'); bg.addColorStop(1, '#090713'); ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);ArcadePlay.scene(ctx,w,h,0.66);
         ctx.save(); ctx.globalCompositeOperation = 'screen';
         for (const cloud of clouds) { const g = ctx.createRadialGradient(cloud.x, cloud.y, 0, cloud.x, cloud.y, cloud.r); g.addColorStop(0, `hsla(${cloud.hue},80%,48%,.075)`); g.addColorStop(1, `hsla(${cloud.hue},80%,30%,0)`); ctx.fillStyle = g; ctx.fillRect(cloud.x-cloud.r, cloud.y-cloud.r, cloud.r*2, cloud.r*2); }
         ctx.restore();

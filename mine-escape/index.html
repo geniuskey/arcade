@@ -329,6 +329,10 @@
       #toast { top: calc(var(--mine-top) + 8px); min-width: 0; width: max-content; }
     }
   </style>
+<script src="../arcade-storage.js"></script>
+  <link rel="stylesheet" href="../assets/arcade/play.css">
+  <script src="../assets/arcade/games.js" data-game="mine-escape"></script>
+  <script src="../assets/arcade/play.js"></script>
 </head>
 
 <body>
@@ -1437,7 +1441,7 @@
       masterGain = audioContext.createGain();
       musicGain = audioContext.createGain();
       sfxGain = audioContext.createGain();
-      masterGain.gain.value = 0.72;
+      masterGain.gain.value = ArcadePlay.muted ? 0 : 0.72;
       musicGain.gain.value = 0.16;
       sfxGain.gain.value = 0.62;
       musicGain.connect(masterGain);
@@ -2543,6 +2547,7 @@
       if (mineral.collected) return;
       mineral.collected = true;
       collectedMineralCount += 1;
+      ArcadePlay.award(0);
       const count = collectedMineralCount;
       burst(mineral.x, mineral.y, mineral.color, 16, 92);
       playMineralSfx(count);
@@ -2590,6 +2595,8 @@
 
     function completeStageExit() {
       const finalDoor = stageIndex === STAGES.length - 1;
+      ArcadePlay.award(1);
+      if (finalDoor) ArcadePlay.award(2);
       hasKey = false;
       burst(stage.door.x, stage.door.y, stage.accent, 30, 160);
       playDoorSfx(finalDoor);

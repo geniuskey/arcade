@@ -50,6 +50,9 @@
     }
   </style>
   <script src="../arcade-storage.js"></script>
+  <link rel="stylesheet" href="../assets/arcade/play.css">
+  <script src="../assets/arcade/games.js" data-game="othello"></script>
+  <script src="../assets/arcade/play.js"></script>
 </head>
 <body>
   <main id="game-shell">
@@ -113,10 +116,10 @@
     function snapshot(){return{board:cloneBoard(board),turn,moveLog:moveLog.map(x=>({...x})),moveNo,lastMove:lastMove?{...lastMove}:null}}
     function restore(s){keyboardMove=null;$('#selected-move').textContent='';turnToken++;board=cloneBoard(s.board);turn=s.turn;moveLog=s.moveLog.map(x=>({...x}));moveNo=s.moveNo;lastMove=s.lastMove?{...s.lastMove}:null;animations=[];locked=false;valid=legalMoves(board,turn);analysisText='TIMELINE RESTORED';analysisMs=0;updateHud();setCallout('MOVE UNDONE','#cdb8ff',650)}
     function startGame(nextMode=mode){mode=nextMode;turnToken++;board=freshBoard();turn=1;state='playing';paused=false;locked=false;valid=legalMoves(board,1);hover=null;animations=[];moveLog=[];history=[];moveNo=0;lastMove=null;analysisText='OPENING FORMATION';analysisMs=0;ui.whiteName.textContent=mode===1?`CPU · ${AI[level].label.split(' ')[0]}`:'P2 · LUMEN';ui.hud.classList.remove('hidden');ui.hint.classList.remove('hidden');ui.undo.classList.remove('hidden');setPanel(null);canvas.focus();updateHud()}
-    function executeMove(r,c,fromAI=false){if(state!=='playing'||paused||(locked&&!fromAI))return false;if(mode===1&&turn===2&&!fromAI)return false;const flips=flipsFor(board,r,c,turn);if(!flips.length)return false;keyboardMove=null;$('#selected-move').textContent='';if(mode===2||turn===1)history.push(snapshot());const placedBy=turn,from=3-turn;board[r][c]=turn;for(const f of flips)board[f.r][f.c]=turn;moveNo++;lastMove={r,c,p:placedBy};moveLog.push({n:moveNo,p:placedBy,r,c,flips:flips.length});animations.push({r,c,type:'place',t:0,d:.32,to:placedBy});flips.forEach((f,i)=>animations.push({r:f.r,c:f.c,type:'flip',t:-i*.035,d:.38,from,to:placedBy}));locked=true;valid=[];hover=null;analysisText=`${flips.length} DISC${flips.length===1?'':'S'} CONVERTED`;tone(placedBy===1?240:330,.07,'triangle',.028);if((r===0||r===7)&&(c===0||c===7))setCallout('CORNER SECURED',placedBy===1?'#a875ff':'#ffffff',800);updateHud();const token=++turnToken,duration=390+flips.length*35;setTimeout(()=>{if(token!==turnToken||state!=='playing')return;turn=3-turn;resolveTurn(token)},duration);return true}
+    function executeMove(r,c,fromAI=false){if(state!=='playing'||paused||(locked&&!fromAI))return false;if(mode===1&&turn===2&&!fromAI)return false;const flips=flipsFor(board,r,c,turn);if(!flips.length)return false;keyboardMove=null;$('#selected-move').textContent='';if(mode===2||turn===1)history.push(snapshot());const placedBy=turn,from=3-turn;board[r][c]=turn;if(turn===1){if(flips.length>=3)ArcadePlay.award(0);if((r===0||r===7)&&(c===0||c===7))ArcadePlay.award(1);}for(const f of flips)board[f.r][f.c]=turn;moveNo++;lastMove={r,c,p:placedBy};moveLog.push({n:moveNo,p:placedBy,r,c,flips:flips.length});animations.push({r,c,type:'place',t:0,d:.32,to:placedBy});flips.forEach((f,i)=>animations.push({r:f.r,c:f.c,type:'flip',t:-i*.035,d:.38,from,to:placedBy}));locked=true;valid=[];hover=null;analysisText=`${flips.length} DISC${flips.length===1?'':'S'} CONVERTED`;tone(placedBy===1?240:330,.07,'triangle',.028);if((r===0||r===7)&&(c===0||c===7))setCallout('CORNER SECURED',placedBy===1?'#a875ff':'#ffffff',800);updateHud();const token=++turnToken,duration=390+flips.length*35;setTimeout(()=>{if(token!==turnToken||state!=='playing')return;turn=3-turn;resolveTurn(token)},duration);return true}
     function resolveTurn(token=turnToken){valid=legalMoves(board,turn);if(!valid.length){const other=legalMoves(board,3-turn);if(!other.length){finishGame();return}moveLog.push({n:'—',p:turn,pass:true});setCallout(`${turn===1?'VOID':'LUMEN'} MUST PASS`,'#ffcf67',900);turn=3-turn;valid=other}updateHud();if(mode===1&&turn===2){locked=true;const aiToken=++turnToken;setTimeout(()=>{if(aiToken!==turnToken||state!=='playing')return;const t=performance.now(),move=chooseAI();analysisMs=performance.now()-t;analysisText=`AI SEARCH · ${analysisMs.toFixed(0)} MS`;executeMove(move.r,move.c,true)},520)}else locked=false;updateHud()}
     function undo(){if(state!=='playing'||locked||!history.length)return;restore(history.pop())}
-    function finishGame(){state='gameover';locked=true;valid=[];const c=counts(),margin=c.black-c.white,winner=c.black>c.white?'VOID':c.white>c.black?(mode===1?'CPU LUMEN':'LUMEN'):'DRAW';ui.winner.innerHTML=winner==='DRAW'?'COSMIC <span>DRAW</span>':`${winner} <span>WINS</span>`;ui.finalScore.textContent=`${c.black} : ${c.white}`;ui.finalMargin.textContent=margin===0?'EVEN':`${margin>0?'+':''}${margin}`;if(c.black>c.white&&margin>readBest())saveBest(margin);ui.bestMargin.textContent=`+${readBest()}`;ui.hint.classList.add('hidden');ui.undo.classList.add('hidden');setPanel(ui.over);tone(c.black>=c.white?720:480,.28,'triangle',.045)}
+    function finishGame(){state='gameover';locked=true;valid=[];const c=counts(),margin=c.black-c.white,winner=c.black>c.white?'VOID':c.white>c.black?(mode===1?'CPU LUMEN':'LUMEN'):'DRAW';ui.winner.innerHTML=winner==='DRAW'?'COSMIC <span>DRAW</span>':`${winner} <span>WINS</span>`;ui.finalScore.textContent=`${c.black} : ${c.white}`;if(margin>0)ArcadePlay.award(2);ui.finalMargin.textContent=margin===0?'EVEN':`${margin>0?'+':''}${margin}`;if(c.black>c.white&&margin>readBest())saveBest(margin);ui.bestMargin.textContent=`+${readBest()}`;ui.hint.classList.add('hidden');ui.undo.classList.add('hidden');setPanel(ui.over);tone(c.black>=c.white?720:480,.28,'triangle',.045)}
     function resetMenu(){turnToken++;state='menu';paused=false;locked=false;board=freshBoard();turn=1;valid=[];animations=[];ui.hud.classList.add('hidden');ui.hint.classList.add('hidden');ui.undo.classList.add('hidden');setPanel(ui.menu)}
     function togglePause(){if(paused){paused=false;state='playing';setPanel(null);canvas.focus();last=performance.now();return}if(state!=='playing'||locked)return;paused=true;state='paused';setPanel(ui.pause);$('#resume').focus()}
     function updateHud(){const c=counts();ui.black.textContent=c.black;ui.white.textContent=c.white;ui.phase.textContent=mode===1&&turn===2?'AI THINKING':turn===1?'YOUR TURN':mode===1?'AI TURN':'PLAYER 2';ui.turn.textContent=`${turn===1?'VOID':'LUMEN'} TO MOVE`;ui.move.textContent=`MOVE ${moveNo+1} · ${valid.length} OPTION${valid.length===1?'':'S'}`;ui.undo.disabled=locked||!history.length}
@@ -147,6 +150,16 @@
         drawSpace(time);
       }
       drawBoard(time);
+      const target = keyboardMove || hover;
+      if (target && !locked && !paused && state === 'playing' && (mode === 2 || turn === 1)) {
+        const preview = valid.find(m => m.r === target.r && m.c === target.c);
+        if (preview) {
+          for (const {r, c} of preview.flips) {
+            rounded(BX + c * CELL + 3, BY + r * CELL + 3, CELL - 6, CELL - 6, 9,
+              'rgba(70,239,175,.2)', '#46efaf', 2);
+          }
+        }
+      }
       if (keyboardMove && document.activeElement === canvas && !locked && state === 'playing') {
         const { r, c } = keyboardMove;
         rounded(BX + c * CELL + 5, BY + r * CELL + 5, CELL - 10, CELL - 10, 7, null, '#d8ff5b', 3);
@@ -174,10 +187,14 @@
       const y = (e.clientY - rect.top) * canvas.height / rect.height;
       return { r: Math.floor((y - BY) / CELL), c: Math.floor((x - BX) / CELL), inside: x >= BX && x < BX + BW && y >= BY && y < BY + BW };
     }
-    canvas.addEventListener('pointermove', e => {
+    function previewPoint(e) {
+      keyboardMove = null;
+      $('#selected-move').textContent = '';
       const p = boardPoint(e);
       hover = p.inside ? p : null;
-    });
+    }
+    canvas.addEventListener('pointerdown', previewPoint);
+    canvas.addEventListener('pointermove', previewPoint);
     canvas.addEventListener('pointerleave', () => { hover = null; });
     canvas.addEventListener('pointerup', e => {
       const p = boardPoint(e);

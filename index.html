@@ -239,6 +239,9 @@
     .quest-track { height: 4px; overflow: hidden; border-radius: 99px; background: rgba(255, 255, 255, .08); }
     .quest-fill { height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, var(--lime), var(--cyan)); transition: width .5s ease; }
     .quest-count { color: var(--muted); font: 500 11px DM Mono, monospace; }
+    .collection { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; margin: 12px 0 20px; color: var(--muted); font-size: 13px; }
+    .collection strong { color: #ffcf60; }
+    .earned { position: absolute; bottom: 10px; left: 10px; z-index: 2; padding: 4px 8px; background: #080d22dc; color: #ffcf60; border-radius: 6px; letter-spacing: 2px; font-size: 14px; }
 
     .featured {
       position: relative;
@@ -568,6 +571,10 @@
         <span id="catalog-count" class="catalog-count" role="status">22 games</span>
       </div>
 
+      <div class="collection">
+        <strong id="star-total"></strong>
+        <span>Complete three challenges in each game to collect every star.</span>
+      </div>
       <div class="tools">
         <label class="search-wrap"><span hidden>Search games</span><input id="search" type="search" placeholder="Search a world or genre…" autocomplete="off" /></label>
         <div class="filters" role="group" aria-label="Filter games">
@@ -825,6 +832,23 @@
         document.getElementById('recent-list').innerHTML = recent.map(({ at, game }) => `<a class="recent-item track-recent" data-id="${game.id}" href="${game.href}"><img class="recent-thumb" src="${game.thumb}" alt=""><span><span class="recent-name">${game.name}</span><span class="recent-time">${relativeTime(at)}</span></span><span class="play-arrow" style="margin-left:auto">→</span></a>`).join('');
       }
 
+      function renderCollection() {
+        let total = 0;
+        for (const card of cards) {
+          const bits = Number(ArcadeStorage.getItem('arcade_stars_' + card.dataset.id)) & 7;
+          const amount = [1, 2, 4].filter(bit => bits & bit).length;
+          total += amount;
+          card.querySelector('.earned')?.remove();
+          if (!amount) continue;
+          const badge = document.createElement('span');
+          badge.className = 'earned';
+          badge.textContent = '★'.repeat(amount) + '☆'.repeat(3 - amount);
+          badge.setAttribute('aria-label', amount + ' of 3 stars');
+          card.querySelector('.cover').append(badge);
+        }
+        document.getElementById('star-total').textContent = '★ ' + total + ' / ' + cards.length * 3;
+      }
+
       function renderQuest() {
         const day = todayKey();
         const total = Math.min(3, new Set(readGameIds(`arcade_quest_${day}`)).size);
@@ -882,8 +906,11 @@
       setFilter('all');
       renderRecent();
       renderQuest();
+      renderCollection();
+      addEventListener('storage', renderCollection);
       addEventListener('pageshow', event => {
         if (!event.persisted) return;
+        renderCollection();
         favorites = new Set(readGameIds(favoriteKey));
         refreshFavorites();
         applyFilters();

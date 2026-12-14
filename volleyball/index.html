@@ -184,6 +184,9 @@
   </style>
   <script src="../arcade-storage.js"></script>
   <link rel="stylesheet" href="../arcade-frame.css">
+  <link rel="stylesheet" href="../assets/arcade/play.css">
+  <script src="../assets/arcade/games.js" data-game="volleyball"></script>
+  <script src="../assets/arcade/play.js"></script>
 </head>
 
 <body>
@@ -271,7 +274,6 @@
       let aiLevel = 'normal', mode = 1, state = 'menu', paused = false, muted = false, audio;
       let scores = [0, 0], rally = 0, matchBestRally = 0, touches = 0, touchSide = 0, spikes = 0;
       let particles = [], confetti = [], shake = 0, flash = 0, calloutTimer, serveTimer, lastTime = performance.now();
-      let crowd = Array.from({length: 150}, (_,i) => ({x:(i*73)%W,y:105+(i*47)%185,c:i%4,p:Math.random()*Math.PI*2}));
 
       function readNumber(key) { try { return Number(ArcadeStorage.getItem(key) || 0); } catch { return 0; } }
       function saveNumber(key, value) { try { ArcadeStorage.setItem(key, String(value)); } catch { /* optional persistence */ } }
@@ -340,7 +342,7 @@
       const p2=new Player(2,740,'#ff5b9f','#ff96c6');
 
       function registerTouch(side,isSpike){
-        if(touchSide===side)touches++;else{touchSide=side;touches=1}rally++;matchBestRally=Math.max(matchBestRally,rally);const saved=readNumber('volleyball_best_rally');if(matchBestRally>saved)saveNumber('volleyball_best_rally',matchBestRally);
+        if(touchSide===side)touches++;else{touchSide=side;touches=1}rally++;if(rally===6)ArcadePlay.award(1);matchBestRally=Math.max(matchBestRally,rally);const saved=readNumber('volleyball_best_rally');if(matchBestRally>saved)saveNumber('volleyball_best_rally',matchBestRally);
         if(rally>0&&rally%6===0)setCallout(`RALLY ${rally}`,'#ffd84d',700);
         if(touches>3){setCallout('FOUR TOUCHES','#ff8aa8',800);setTimeout(()=>awardPoint(side===1?2:1),80)}
       }
@@ -353,25 +355,21 @@
       }
       function isMatchWon(side){const s=scores[side-1],other=scores[side===1?1:0];return (s>=7&&s-other>=2)||s>=11;}
       function awardPoint(side){
-        if(state!=='playing')return;state='point';scores[side-1]++;updateHud();shake=7;flash=.35;burst(ball.x,GROUND-10,side===1?'#38e7ff':'#ff5ca8',24,6);setCallout(`${side===1?'MINT':'BERRY'} POINT`,side===1?'#38e7ff':'#ff78b7',900);tone(side===1?520:440,.13,'square',.04);
+        if(state!=='playing')return;state='point';scores[side-1]++;if(side===1)ArcadePlay.award(0);updateHud();shake=7;flash=.35;burst(ball.x,GROUND-10,side===1?'#38e7ff':'#ff5ca8',24,6);setCallout(`${side===1?'MINT':'BERRY'} POINT`,side===1?'#38e7ff':'#ff78b7',900);tone(side===1?520:440,.13,'square',.04);
         clearTimeout(serveTimer);serveTimer=setTimeout(()=>{if(isMatchWon(side))finishMatch(side);else prepareServe(side)},1000);
       }
       function prepareServe(side){state='serve';rally=0;touches=0;touchSide=0;p1.reset();p2.reset();ball.reset(side);updateHud();setCallout(`${side===1?'MINT':'BERRY'} SERVE`,side===1?'#38e7ff':'#ff78b7',700);clearTimeout(serveTimer);serveTimer=setTimeout(()=>{ball.vx=side===1?3.2:-3.2;ball.vy=-3.8;state='playing';tone(310,.06,'sine',.025)},760)}
       function startGame(nextMode){
         clearTimeout(serveTimer);mode=nextMode;scores=[0,0];rally=0;matchBestRally=0;touches=0;touchSide=0;spikes=0;particles=[];confetti=[];paused=false;p1.power=0;p2.power=0;ui.p2Name.textContent=mode===1?'CPU · BERRY':'P2 · BERRY';ui.p2Sub.textContent=mode===1?AI[aiLevel].label:'ARROWS + ENTER';ui.p2Hint.textContent=mode===1?`AI · ${aiLevel.toUpperCase()}`:'2P · ←/→ 이동 · ↑ 점프 · ENTER 스파이크';ui.hud.classList.remove('hidden');ui.hint.classList.remove('hidden');setMenu(null);window.setVolleyballMobileControls?.(mode,true);prepareServe(1);
       }
-      function finishMatch(side){state='gameover';addConfetti();const winner=side===1?'MINT':mode===1?'CPU BERRY':'BERRY';ui.winner.innerHTML=`${winner} <span>WINS</span>`;ui.finalScore.textContent=`${scores[0]} : ${scores[1]}`;ui.finalRally.textContent=matchBestRally;ui.finalSpikes.textContent=spikes;setMenu(ui.over);ui.hint.classList.add('hidden');saveNumber(side===1?'volleyball_mint_wins':'volleyball_berry_wins',readNumber(side===1?'volleyball_mint_wins':'volleyball_berry_wins')+1);tone(660,.25,'triangle',.04)}
+      function finishMatch(side){if(side===1)ArcadePlay.award(2);state='gameover';addConfetti();const winner=side===1?'MINT':mode===1?'CPU BERRY':'BERRY';ui.winner.innerHTML=`${winner} <span>WINS</span>`;ui.finalScore.textContent=`${scores[0]} : ${scores[1]}`;ui.finalRally.textContent=matchBestRally;ui.finalSpikes.textContent=spikes;setMenu(ui.over);ui.hint.classList.add('hidden');saveNumber(side===1?'volleyball_mint_wins':'volleyball_berry_wins',readNumber(side===1?'volleyball_mint_wins':'volleyball_berry_wins')+1);tone(660,.25,'triangle',.04)}
       function resetMenu(){clearTimeout(serveTimer);state='menu';paused=false;scores=[0,0];p1.reset();p2.reset();ball.reset(1);ui.hud.classList.add('hidden');ui.hint.classList.add('hidden');ui.best.textContent=`BEST RALLY · ${readNumber('volleyball_best_rally')}`;setMenu(ui.menu);window.setVolleyballMobileControls?.(mode,false)}
       function togglePause(force){if(!['playing','serve'].includes(state)&&!paused)return;paused=typeof force==='boolean'?force:!paused;if(paused){setMenu(ui.pause)}else{setMenu(null);lastTime=performance.now()}}
 
       function drawBackground(time){
         const sky=ctx.createLinearGradient(0,0,0,GROUND);sky.addColorStop(0,'#222553');sky.addColorStop(.42,'#55306f');sky.addColorStop(.76,'#f07b91');sky.addColorStop(1,'#ffbd89');ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
-        ctx.save();ctx.globalCompositeOperation='screen';for(const x of [120,480,840]){const g=ctx.createRadialGradient(x,82,0,x,82,135);g.addColorStop(0,'rgba(255,255,220,.18)');g.addColorStop(1,'transparent');ctx.fillStyle=g;ctx.fillRect(x-140,0,280,260)}ctx.restore();
-        ctx.fillStyle='rgba(8,10,29,.72)';ctx.beginPath();ctx.moveTo(0,112);ctx.quadraticCurveTo(W/2,40,W,112);ctx.lineTo(W,315);ctx.lineTo(0,315);ctx.closePath();ctx.fill();
-        ctx.strokeStyle='rgba(255,255,255,.08)';ctx.lineWidth=3;ctx.beginPath();ctx.arc(W/2,300,530,Math.PI*1.05,Math.PI*1.95);ctx.stroke();
-        crowd.forEach((d,i)=>{const colors=['#38e7ff','#ff5ca8','#d8ff4f','#ffd84d'];ctx.globalAlpha=.28+Math.sin(time*.002+d.p)*.16;ctx.fillStyle=colors[d.c];ctx.fillRect(d.x,d.y,2+(i%3),2+(i%2))});ctx.globalAlpha=1;
-        ctx.fillStyle='rgba(9,12,31,.8)';ctx.fillRect(0,296,W,52);for(let i=0;i<12;i++){ctx.fillStyle=i%2?'rgba(56,231,255,.24)':'rgba(255,92,168,.22)';ctx.fillRect(i*86+10,309,58,5)}
-        const court=ctx.createLinearGradient(0,GROUND,0,H);court.addColorStop(0,'#263353');court.addColorStop(1,'#12162b');ctx.fillStyle=court;ctx.fillRect(0,GROUND,W,H-GROUND);
+        ArcadePlay.scene(ctx,W,H,0.82);
+        const court=ctx.createLinearGradient(0,GROUND,0,H);court.addColorStop(0,'#da986b');court.addColorStop(1,'#683d51');ctx.fillStyle=court;ctx.fillRect(0,GROUND,W,H-GROUND);
         ctx.fillStyle='rgba(56,231,255,.12)';ctx.fillRect(0,GROUND,W/2,H-GROUND);ctx.fillStyle='rgba(255,92,168,.11)';ctx.fillRect(W/2,GROUND,W/2,H-GROUND);
         ctx.strokeStyle='rgba(255,255,255,.48)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(26,GROUND+2);ctx.lineTo(W-26,GROUND+2);ctx.moveTo(78,H-13);ctx.lineTo(W-78,H-13);ctx.stroke();
         ctx.fillStyle='rgba(255,255,255,.16)';ctx.fillRect(0,GROUND-7,W,7);

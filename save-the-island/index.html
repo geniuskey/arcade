@@ -243,7 +243,11 @@
         .game-over p { font-size: 14px; }
       }
     </style>
-  </head>
+  <script src="../arcade-storage.js"></script>
+  <link rel="stylesheet" href="../assets/arcade/play.css">
+  <script src="../assets/arcade/games.js" data-game="save-the-island"></script>
+  <script src="../assets/arcade/play.js"></script>
+</head>
   <body>
     <a class="back-link" href="../">← Arcade</a>
     <button id="pause-toggle" class="back-link" type="button" aria-label="Pause game">Ⅱ</button>
@@ -297,6 +301,7 @@
           if (audioCtx.state === "suspended") audioCtx.resume();
         },
         play(type) {
+          if (ArcadePlay.muted) return;
           this.init();
           const osc = audioCtx.createOscillator();
           const gain = audioCtx.createGain();
@@ -398,6 +403,7 @@
         lastTime: 0,
         gameOver: false,
         paused: false,
+        defeated: 0,
         shake: 0,
         frame: 0
       };
@@ -514,6 +520,7 @@
         if (state.money >= cost && state.gunLevel < 8) {
           state.money -= cost;
           state.gunLevel++;
+          ArcadePlay.award(1);
           updateHud();
           createExplosion(width - 100, 100, "#fbbf24", 20);
         }
@@ -537,6 +544,7 @@
       canvas.addEventListener("contextmenu", (e) => e.preventDefault());
 
       function setPaused(value) {
+        if (!ArcadePlay.ready) return;
         if (state.gameOver || state.paused === value) return;
         state.paused = value;
         state.lastTime = performance.now();
@@ -748,7 +756,8 @@
         timers.gift += delta;
         timers.missile += delta;
 
-        if (timers.enemy > 2000) { spawnEnemy(); timers.enemy = 0; }
+        const wave = Math.min(6, Math.floor(state.defeated / 8));
+        if (timers.enemy > 2000 - wave * 140) { spawnEnemy(); timers.enemy = 0; }
         if (timers.gift > 10000) { spawnGift(); timers.gift = 0; }
         if (timers.missile > 4000) { spawnEnemyMissile(); timers.missile = 0; }
 
@@ -963,6 +972,13 @@
         const enemy = enemies[index];
         enemy.hp -= amount;
         if (enemy.hp > 0) return;
+        state.defeated++;
+        if (state.defeated === 1) ArcadePlay.award(0);
+        if (state.defeated === 20) ArcadePlay.award(2);
+        if (state.defeated % 8 === 0) {
+          state.baseHp = Math.min(state.maxHp, state.baseHp + 15);
+          ArcadePlay.notify("새 함대 접근 · 섬 체력 +15");
+        }
         enemies.splice(index, 1);
         Sfx.play("explosion");
         createExplosion(enemy.x, enemy.y, "#f87171", 20);
@@ -1855,6 +1871,7 @@
       }
 
       function restart() {
+        state.defeated = 0;
         Object.assign(state, {
           money: 0, baseHp: state.maxHp, gunLevel: 1, gunCooldown: 0, cannonCooldown: 0,
           itemReady: false, launcherAlive: true, launcherHp: state.launcherMaxHp, launcherCooldown: 0,
@@ -1875,6 +1892,7 @@
       function loop(t) {
         const delta = Math.max(0, Math.min(32, t - state.lastTime));
         state.lastTime = t;
+        if (!ArcadePlay.ready) { requestAnimationFrame(loop); return; }
         update(delta);
         draw();
         requestAnimationFrame(loop);

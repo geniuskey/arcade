@@ -271,6 +271,9 @@
         }
     </style>
   <script src="../arcade-storage.js"></script>
+  <link rel="stylesheet" href="../assets/arcade/play.css">
+  <script src="../assets/arcade/games.js" data-game="city-race"></script>
+  <script src="../assets/arcade/play.js"></script>
 </head>
 
 <body>
@@ -457,17 +460,44 @@
             return details;
         }
 
+        let collected = 0, streak = 0, timeLeft = 0;
+        const chainLimit = 12;
         function spawnCoin() {
-            const isHorizontal = Math.random() > 0.5;
-            if (isHorizontal) {
-                const row = Math.floor(Math.random() * (WORLD_SIZE / BLOCK_SIZE));
-                coin.x = Math.random() * WORLD_SIZE;
-                coin.y = row * BLOCK_SIZE;
-            } else {
-                const col = Math.floor(Math.random() * (WORLD_SIZE / BLOCK_SIZE));
-                coin.x = col * BLOCK_SIZE;
-                coin.y = Math.random() * WORLD_SIZE;
+            // Keep the first pickup straight ahead. Every later target is one
+            // or two intersections away, within the same time budget.
+            const x = Math.round(car.x / BLOCK_SIZE);
+            const y = Math.round(car.y / BLOCK_SIZE);
+            const exits = [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]
+                .map(([dx,dy]) => ({x:(x+dx)*BLOCK_SIZE, y:(y+dy)*BLOCK_SIZE}))
+                .filter(p => p.x>0 && p.y>0 && p.x<WORLD_SIZE && p.y<WORLD_SIZE);
+            coin = exits[collected ? Math.floor(Math.random()*exits.length) : 0];
+        }
+
+        function drawRoute() {
+            const dx = coin.x-car.x, dy = coin.y-car.y;
+            const distance = Math.hypot(dx,dy);
+            const radius = Math.min(105, Math.min(viewWidth, viewHeight)*.22);
+            ctx.save();
+            ctx.translate(viewWidth/2, viewHeight/2);
+            ctx.textAlign = 'center';
+            ctx.font = '14px ArcadePixel, monospace';
+            ctx.fillStyle = '#050b22df';
+            ctx.fillRect(-86, radius+24, 172, 36);
+            ctx.fillStyle = '#ffd35a';
+            ctx.fillText((streak ? '연속 '+streak+'  ·  ' : '코인  ') + Math.ceil(distance/10)+'m', 0, radius+46);
+            ctx.fillRect(-86, radius+57, 172*timeLeft/chainLimit, 3);
+            if (distance>radius) {
+                ctx.rotate(Math.atan2(dy,dx));
+                ctx.translate(radius,0);
+                ctx.beginPath();
+                ctx.moveTo(10,0); ctx.lineTo(-9,-9); ctx.lineTo(-5,0); ctx.lineTo(-9,9);
+                ctx.closePath();
+                ctx.strokeStyle = '#14112e';
+                ctx.lineWidth = 5;
+                ctx.stroke();
+                ctx.fill();
             }
+            ctx.restore();
         }
 
         function updateUI() {
@@ -516,6 +546,8 @@
         }
 
         function update(dt) {
+            timeLeft = Math.max(0,timeLeft-dt/60);
+            if (!timeLeft) streak = 0;
             const speedFactor = Math.abs(car.speed) / car.maxSpeed;
             const currentMaxSteer = car.maxSteer * (1.6 - speedFactor * 0.8);
 
@@ -570,7 +602,15 @@
 
             const distToCoin = Math.hypot(car.x - coin.x, car.y - coin.y);
             if (distToCoin < 40) {
-                car.coins++;
+                collected++;
+                streak++;
+                timeLeft = chainLimit;
+                car.coins += streak%3 === 0 ? 4 : 1;
+                ArcadePlay.chime([523, 660, 784]);
+                if (streak%3 === 0) ArcadePlay.notify('연속 수집 · 보너스 +3');
+                if (collected === 1) ArcadePlay.award(0);
+                if (streak === 3) ArcadePlay.award(1);
+                if (collected === 10) ArcadePlay.award(2);
                 updateUI();
                 spawnCoin();
             }
@@ -600,6 +640,7 @@
             ctx.restore();
 
             drawPostEffects(speedFactor);
+            drawRoute();
             drawMinimap();
         }
 
@@ -1210,6 +1251,7 @@
             if (!lastFrameTime) lastFrameTime = timestamp;
             const elapsed = timestamp - lastFrameTime;
             lastFrameTime = timestamp;
+            if (!ArcadePlay.ready || document.hidden) return;
             gameTime = timestamp / 1000;
 
             // Calculate delta time factor (1.0 = 60fps)

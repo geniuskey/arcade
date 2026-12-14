@@ -855,6 +855,10 @@
             .action-btn, .action-btn.attack { width: 50px; height: 50px; font-size: 21px; }
         }
     </style>
+<script src="../arcade-storage.js"></script>
+  <link rel="stylesheet" href="../assets/arcade/play.css">
+  <script src="../assets/arcade/games.js" data-game="rio-horror-school"></script>
+  <script src="../assets/arcade/play.js"></script>
 </head>
 
 <body>
@@ -1730,6 +1734,7 @@
             const nf = ent.floor + dir;
             if (nf < 1 || nf > 4) return;
             ent.floor = nf;
+            if (role === 'rio' && ent === rio && nf === 3) ArcadePlay.award(0);
             const dest = dir < 0 ? UP_STAIR : DOWN_STAIR; // descend -> arrive at up-stair
             ent.x = dest.x * TILE_SIZE + 16;
             ent.y = dest.y * TILE_SIZE + 16;
@@ -3421,6 +3426,7 @@
         }
 
         function endGame(humanWon) {
+            if (humanWon) ArcadePlay.award(role === 'rio' ? 1 : 2);
             if (gameState === 'gameover' || gameState === 'victory') return;
             gameState = humanWon ? 'victory' : 'gameover';
             resetInputState();
