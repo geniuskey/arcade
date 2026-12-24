@@ -43,7 +43,7 @@ python -m http.server 8765
 | 레이싱 | Offroad Racing | 1인 시즌 레이싱 / 2인 화면 분할 |
 | 어드벤처·생존 | Mine Escape | 1인 탈출 액션 |
 | 어드벤처·생존 | Rio Horror School | 1인 호러 어드벤처 |
-| 어드벤처·생존 | Tank Survival | 1인 웨이브 생존 |
+| 어드벤처·생존 | Tank Survival | 1인 로그라이트 전차 액션 |
 | 어드벤처·생존 | Prison Life | 1인칭 잠입 어드벤처 |
 | 어드벤처·생존 | Defend the Island | 1인 디펜스 |
 | 어드벤처·생존 | Save the Island | 1인 섬 방어 생존 |
