@@ -31,7 +31,7 @@ python -m http.server 8765
 | 분류 | 게임 | 플레이 방식 |
 | --- | --- | --- |
 | 전략·퍼즐 | Cosmic Othello | 1인 오셀로 모험 / 2인 대국 |
-| 전략·퍼즐 | Cosmic 2048 | 1인 퍼즐 |
+| 전략·퍼즐 | Cosmic 2048 | 1인 합치기 퍼즐 원정 |
 | 전략·퍼즐 | Cosmic Tetris | 1인 블록 대결 모험 |
 | 아케이드 | Nebula Run | 1인 탄막 돌파 슈팅 |
 | 아케이드 | Black Hole Eater | 1인 중력 성장 액션 |
