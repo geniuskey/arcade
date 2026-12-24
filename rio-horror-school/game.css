@@ -152,6 +152,46 @@ body {
 #stamina.full {
   opacity: 0;
 }
+#slats {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, #03080bf5 7%, transparent 7% 48.5%, #03080bf5 48.5% 51.5%, transparent 51.5% 93%, #03080bf5 93%),
+    linear-gradient(#050d11 20%, transparent 20% 74%, #050d11 74%),
+    repeating-linear-gradient(#0a171bf2 0 2.4vh, transparent 2.4vh 9vh);
+}
+#hint {
+  position: absolute;
+  left: 50%;
+  bottom: 28px;
+  transform: translateX(-50%);
+  font-size: 18px;
+  color: #9dffc0;
+}
+#hint kbd {
+  margin-right: 9px;
+}
+.touch #hint {
+  display: none;
+}
+#hide {
+  position: absolute;
+  left: 50%;
+  bottom: max(200px, 27%);
+  transform: translateX(-50%);
+  width: 112px;
+  height: 58px;
+  font-size: 18px;
+  color: #08231a;
+  background: #9dffc0;
+  border-color: #e5fff0;
+  box-shadow: inset 0 -4px #4fae7d;
+  touch-action: none;
+}
+#text .safe {
+  color: #9dffc0;
+}
 #toast {
   position: absolute;
   left: 50%;
@@ -395,6 +435,13 @@ kbd {
   }
 }
 @media (max-height: 480px) {
+  #hide {
+    bottom: 24px;
+  }
+  #text .key {
+    display: inline-flex;
+    margin: 8px 16px 0 0;
+  }
   #sheet {
     padding: 16px 20px;
   }

@@ -2,6 +2,7 @@
 // Rules of the night. No DOM here, so game.test.cjs can play whole floors in Node.
 (() => {
   // # wall  , classroom  . corridor  d desk  K shelf  P pillar  D door
+  // H cabinet to hide in, set from `hides`
   // S start  X stairs  i possible item spot  g/h ghost spawns
   const floors = [
     {
@@ -11,6 +12,7 @@
       item: { id: 'fuse', name: '퓨즈', left: '퓨즈가' },
       angle: 0,
       lamps: [[4, 7, 'cold'], [13, 8, 'flick'], [21, 7, 'flick'], [12, 3, 'flick'], [21, 12, 'cold']],
+      hides: [[4, 6], [12, 6], [21, 6], [4, 9], [12, 9], [21, 9]],
       map: [
         '###########################',
         '#i,,,,,,#,,,,,,,,#,,,,,,,i#',
@@ -39,6 +41,7 @@
       item: { id: 'key', name: '열쇠', left: '열쇠가' },
       angle: 0,
       lamps: [[7, 1, 'cold'], [20, 2, 'flick'], [13, 9, 'flick'], [2, 13, 'cold'], [18, 16, 'flick'], [7, 6, 'flick']],
+      hides: [[7, 3], [19, 3], [5, 8], [21, 8], [9, 10], [17, 10], [7, 15], [19, 15]],
       map: [
         '###########################',
         '#S........................#',
@@ -70,6 +73,7 @@
       item: { id: 'card', name: '보안카드', left: '보안카드가' },
       angle: Math.PI,
       lamps: [[22, 7, 'flick'], [13, 13, 'flick'], [6, 9, 'flick'], [20, 16, 'flick']],
+      hides: [[0, 5], [12, 6], [12, 9], [12, 13], [5, 15], [19, 6], [17, 9], [18, 14], [24, 11]],
       map: [
         '###########################',
         '#i,,,,,,,,,,#,,,,,i#i,,,,,#',
@@ -101,6 +105,7 @@
       item: { id: 'master', name: '현관 열쇠 조각', left: '열쇠 조각이' },
       angle: 0,
       lamps: [[6, 7, 'cold'], [20, 8, 'flick'], [13, 11, 'cold'], [1, 13, 'flick'], [25, 13, 'flick'], [13, 2, 'flick']],
+      hides: [[4, 6], [13, 6], [22, 6], [8, 11], [18, 11], [5, 14], [21, 14]],
       map: [
         '###########################',
         '#i,,,,,,,#,,,i,,,#,,,,,,,i#',
@@ -135,7 +140,7 @@
     RUN = 3.7,
     BODY = 0.22,
     VIEW = 0.56; // half of the horizontal angle in which Yuri counts as watched
-  const walls = '#KPX';
+  const walls = '#KPXH';
   const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
   const away = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
@@ -158,6 +163,7 @@
       this.w = floor.map[0].length;
       this.h = floor.map.length;
       this.cells = floor.map.map((row) => row.split(''));
+      for (const [x, y] of floor.hides) this.cells[y][x] = 'H';
       this.doors = new Map();
       this.seen = new Uint8Array(this.w * this.h);
       const spots = [],
@@ -194,7 +200,7 @@
 
     // Put everybody back at the entrance. Collected items stay collected.
     reset() {
-      this.player = { ...this.start, a: this.floor.angle, light: true, stamina: 1, tired: false, spin: 0 };
+      this.player = { ...this.start, a: this.floor.angle, light: true, stamina: 1, tired: false, spin: 0, hidden: null };
       this.ghosts = this.floor.ghosts.map((kind, i) => ({
         ...this.spawn[i],
         kind,
@@ -271,15 +277,50 @@
       return Math.abs(wrap(Math.atan2(p.y - me.y, p.x - me.x) - me.a)) < VIEW && this.clear(me, p);
     }
 
+    // The cabinet within arm's reach, if any.
+    cabinet() {
+      const p = this.player,
+        x = Math.floor(p.x),
+        y = Math.floor(p.y);
+      let best = null;
+      for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        if (this.cells[y + b]?.[x + a] !== 'H') continue;
+        const d = away(p, { x: x + a + 0.5, y: y + b + 0.5 });
+        if (!best || d < best.d) best = { x: x + 0.5 + a * 0.75, y: y + 0.5 + b * 0.75, a: Math.atan2(-b, -a), d };
+      }
+      return best;
+    }
+    // Nobody can find or catch you inside. The only condition is to get in unseen up close.
+    hide() {
+      const p = this.player;
+      if (p.hidden) {
+        const { from, light } = p.hidden;
+        Object.assign(p, { x: from.x, y: from.y, light, hidden: null });
+        this.grace = Math.max(this.grace, 0.8);
+        return this.emit('unhide');
+      }
+      const spot = this.cabinet();
+      if (!spot) return;
+      if (!this.grace && this.ghosts.some((g) => away(g, p) < 1.2 && this.clear(g, p))) return this.emit('tooclose');
+      p.hidden = { from: { x: p.x, y: p.y }, light: p.light, a: spot.a };
+      Object.assign(p, { x: spot.x, y: spot.y, a: spot.a, light: false, spin: 0, moving: false, running: false });
+      this.stare = this.blackout = 0;
+      for (const g of this.ghosts)
+        if (g.kind === 'yuri') Object.assign(g, { goal: null, grab: 0, seen: false, pose: 0 });
+      this.emit('hide');
+    }
+
     update(dt, input) {
       if (this.status !== 'play') return;
       this.time += dt;
       this.grace = Math.max(0, this.grace - dt);
       this.blackout = Math.max(0, this.blackout - dt);
-      this.move(dt, input);
+      if (input.hide) this.hide();
+      if (this.player.hidden) this.peek(dt, input);
+      else this.move(dt, input);
       this.updateDoors(dt);
       this.updateBall(dt);
-      this.collect();
+      if (!this.player.hidden) this.collect();
       if (this.status !== 'play') return;
       this.danger = 0;
       for (const g of this.ghosts) {
@@ -287,14 +328,23 @@
         if (!this.grace) this[g.kind](g, dt);
         if (this.status !== 'play') return;
         const d = away(g, this.player);
-        const alert = g.mode === 'hunt' || g.kind === 'yuri';
+        const alert = g.mode === 'hunt';
         const near = Math.max(0, 1 - d / (alert ? 8 : 5));
         if (near > this.danger) {
           this.danger = near;
           this.bearing = wrap(Math.atan2(g.y - this.player.y, g.x - this.player.x) - this.player.a);
         }
       }
-      if ((this.scan -= dt) <= 0) this.explore();
+      if (!this.player.hidden && (this.scan -= dt) <= 0) this.explore();
+    }
+
+    // Inside a cabinet you can only catch your breath and look through the slats.
+    peek(dt, input) {
+      const p = this.player,
+        turn = wrap(p.a + (input.turn || 0) - p.hidden.a);
+      p.a = wrap(p.hidden.a + Math.max(-0.6, Math.min(0.6, turn)));
+      p.stamina = Math.min(1, p.stamina + dt / 4);
+      if (p.stamina > 0.35) p.tired = false;
     }
 
     move(dt, input) {
@@ -457,11 +507,11 @@
       g.goal = { x: to.x, y: to.y };
       g.route = this.field(to);
     }
-    wander(g) {
+    wander(g, far = false) {
       // Drift around the player more often than not, so no floor goes quiet.
       const d = this.field(this.player),
         list = [];
-      const close = this.random() < 0.6;
+      const close = !far && this.random() < 0.6;
       d.forEach((n, i) => {
         if (n > (close ? 2 : 6) && (!close || n < 10) && this.cells[Math.floor(i / this.w)][i % this.w] !== 'D')
           list.push(i);
@@ -511,6 +561,13 @@
       const p = this.player,
         d = away(g, p),
         level = this.level;
+      if (p.hidden) {
+        // She has lost you, and drifts away past the cabinet.
+        g.mode = 'roam';
+        g.pose = 0;
+        if (!g.goal || this.walk(g, 1.3, dt)) this.wander(g, true);
+        return;
+      }
       g.mode = 'hunt';
       if (this.finale) {
         this.aim(g, p);

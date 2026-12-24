@@ -296,7 +296,7 @@
           }
         }
       this.ctx.putImageData(this.image, 0, 0);
-      if (!fx.hideHand)
+      if (!p.hidden)
         this.ctx.drawImage(
           art.hand.canvas,
           Math.round(Math.min(w * 0.58 + 34, w - 72) + fx.sway * 0.7),
@@ -342,6 +342,7 @@
           const name =
             c === 'K' ? 'shelf'
             : c === 'P' ? 'pillar'
+            : c === 'H' ? 'cabinet'
             : c === 'X' ? (game.got === 3 ? 'open' : 'locked')
             : this.faces.get((y * game.w + x) * 4 + from) || 'plain';
           return {

@@ -104,6 +104,14 @@
     light() {
       hiss(2600, 0.03, 0.22, { q: 2 });
     },
+    hide() {
+      hiss(520, 0.25, 0.25, { q: 4 });
+      hiss(170, 0.12, 0.5, { wait: 0.22 });
+      hiss(1000, 0.7, 0.07, { wait: 0.6 });
+    },
+    unhide() {
+      hiss(480, 0.3, 0.22, { q: 4 });
+    },
     item(n) {
       [523, 659, 784].slice(0, n).forEach((hz, i) => tone(hz, 0.35, 0.11, { type: 'triangle', wait: i * 0.08 }));
       tone(1046, 0.5, 0.05, { wait: n * 0.08 });

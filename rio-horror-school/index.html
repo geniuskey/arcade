@@ -26,6 +26,7 @@
     </div>
     <main id="stage">
       <canvas id="view" aria-label="1인칭으로 보는 어두운 학교"></canvas>
+      <div id="slats" hidden></div>
       <div id="danger"></div>
       <div id="hud">
         <div id="info">
@@ -42,10 +43,12 @@
           <canvas id="map" aria-label="탐색한 지도"></canvas>
           <button id="pause" aria-label="일시 정지">II</button>
         </div>
+        <div id="hint" hidden></div>
         <div id="toast" role="status" hidden></div>
       </div>
       <div id="touch">
         <div id="pad"><div id="knob"></div></div>
+        <button id="hide" data-act="hide" hidden>숨기</button>
         <div id="acts">
           <button data-act="run">달리기</button>
           <button data-act="back">뒤돌기</button>

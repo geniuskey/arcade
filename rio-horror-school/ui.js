@@ -26,7 +26,7 @@
     ['긴 머리 귀신 <b>유리</b>는 보고 있으면 꼼짝하지 못해요. 눈을 떼면 소리 없이 다가옵니다. 등 뒤에서 숨소리가 들리면 바로 뒤돌아보세요!', 'Q', '뒤돌아보기'],
     ['<b>수위</b>는 앞을 못 보지만 귀가 밝아요. 뛰면 멀리서도 듣고, 가까이서는 걷는 소리도 듣습니다. 다가오면 가만히 서 있으세요.', 'SPACE', '야광볼 던져 유인하기'],
     ['노란 옷을 입은 <b>아이</b>는 빛을 따라와요. 자장가가 가까워지면 손전등을 끄고 자리를 옮기세요. 야광볼에도 이끌립니다.', 'F', '손전등 켜고 끄기'],
-    ['<b>유리</b>와 <b>수위</b>가 함께 있어요. 열쇠 조각을 모두 모으면 유리는 더 이상 멈추지 않습니다. 그때는 현관까지 달리세요!', 'SHIFT', '달리기'],
+    ['<b>유리</b>와 <b>수위</b>가 함께 있어요. 열쇠 조각을 모두 모으면 유리는 더 이상 멈추지 않습니다. 그때는 현관까지 달리세요. 숨이 차면 캐비닛에서 쉬어도 됩니다.', 'SHIFT', '달리기'],
   ];
   const touchNames = { Q: '뒤돌기', SPACE: '야광볼', F: '손전등', SHIFT: '달리기' };
 
@@ -103,7 +103,7 @@
       face: art.faces[ghost],
       tag: `${game.floor.name} · ${game.floor.item.name} 3개를 찾아 계단으로`,
       title: game.floor.rule,
-      text: `${text}<span class="key"><kbd>${touch ? touchNames[key] : key}</kbd>${action}</span>`,
+      text: `${text}<span class="key"><kbd>${touch ? touchNames[key] : key}</kbd>${action}</span><span class="key safe"><kbd>${touch ? '숨기' : 'E'}</kbd>초록 불빛 캐비닛에 숨기</span>`,
       ok: index ? '들어가기' : '시작하기',
       confirm: resume,
     });
@@ -113,7 +113,7 @@
     view.load(game);
     sound.restart();
     pitch = 0;
-    fx = { pitch: 0, bob: 0, sway: 0, torch: 1, glitch: 0, calm, hideHand: false };
+    fx = { pitch: 0, bob: 0, sway: 0, torch: 1, glitch: 0, calm };
     $('#floor').textContent = game.floor.name;
     $('#item').src = art.props[game.floor.item.id].canvas.toDataURL();
     $('#balls').hidden = $('[data-act=throw]').hidden = !game.index;
@@ -144,7 +144,7 @@
   const help = () =>
     touch
       ? '왼쪽을 끌어 이동 · 오른쪽을 끌어 둘러보기'
-      : '<span class="keys"><kbd>WASD</kbd>이동<kbd>마우스 ← →</kbd>둘러보기<kbd>SHIFT</kbd>달리기<kbd>Q</kbd>뒤돌아보기<kbd>F</kbd>손전등<kbd>SPACE</kbd>야광볼</span>';
+      : '<span class="keys"><kbd>WASD</kbd>이동<kbd>마우스 ← →</kbd>둘러보기<kbd>SHIFT</kbd>달리기<kbd>Q</kbd>뒤돌아보기<kbd>E</kbd>캐비닛에 숨기<kbd>F</kbd>손전등<kbd>SPACE</kbd>야광볼<kbd>M</kbd>지도</span>';
 
   const time = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
@@ -226,6 +226,8 @@
       const { pan, level: loud } = place(data);
       s[name](pan, loud);
     } else if (name === 'light') s.light();
+    else if (name === 'hide' || name === 'unhide') s[name]();
+    else if (name === 'tooclose') toast('너무 가까워! 떨어진 다음 숨자', 'bad');
     else if (name === 'throw' || name === 'tired' || name === 'breath' || name === 'face' || name === 'blink') {
       s[name]();
       if (name === 'breath') toast('등 뒤에 누군가 있다…', 'bad');
@@ -261,7 +263,7 @@
       });
     } else if (name === 'caught') {
       state = 'scare';
-      $('#hud').hidden = true;
+      $('#hud').hidden = $('#slats').hidden = true;
       since = performance.now();
       sound.quiet();
       s.scream();
@@ -287,6 +289,13 @@
     if (set('pages', game.diaries)) $('#pages').textContent = game.diaries;
     if (set('ball', game.balls)) $('#balls b').textContent = game.balls;
     const p = game.player;
+    const hint = p.hidden ? '나가기' : game.cabinet() ? '숨기' : '';
+    if (set('hint', hint)) {
+      $('#hint').hidden = $('#hide').hidden = !hint;
+      $('#hint').innerHTML = `<kbd>E</kbd>${hint}`;
+      $('#hide').textContent = hint;
+    }
+    $('#slats').hidden = !p.hidden;
     $('#stamina').style.setProperty('--fill', p.stamina.toFixed(3));
     $('#stamina').classList.toggle('tired', p.tired);
     $('#stamina').classList.toggle('full', p.stamina === 1);
@@ -310,7 +319,7 @@
       map.fillStyle = color;
       map.fillRect(Math.round(at.x * n) - r, Math.round(at.y * n) - r, r * 2, r * 2);
     };
-    const colors = { '#': '#6f82ab', K: '#6b5244', P: '#6f82ab', D: '#c99257', d: '#453a45', ',': '#2f2b3c', '.': '#1f2b4b' };
+    const colors = { '#': '#6f82ab', K: '#6b5244', H: '#5fce8b', P: '#6f82ab', D: '#c99257', d: '#453a45', ',': '#2f2b3c', '.': '#1f2b4b' };
     for (let y = 0; y < h; y++)
       for (let x = 0; x < w; x++) {
         if (!game.seen[y * w + x]) continue;
@@ -338,7 +347,7 @@
   const moveKeys = {
     KeyW: [0, 1], ArrowUp: [0, 1], KeyS: [0, -1], ArrowDown: [0, -1], KeyA: [-1, 0], KeyD: [1, 0],
   };
-  const press = { KeyQ: 'back', KeyF: 'light', Space: 'throw', KeyM: 'map', KeyP: 'pause', Escape: 'pause' };
+  const press = { KeyQ: 'back', KeyF: 'light', KeyE: 'hide', Space: 'throw', KeyM: 'map', KeyP: 'pause', Escape: 'pause' };
   function act(name) {
     if (state !== 'play') return;
     if (name === 'pause') pause();

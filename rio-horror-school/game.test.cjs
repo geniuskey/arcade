@@ -160,6 +160,44 @@ test('Being caught keeps items, costs a life, and ends the game at zero', () => 
   assert.equal(game.got, 1);
 });
 
+test('Every cabinet can be entered, is safe from everybody, and lets you out where you came in', () => {
+  for (const [index, floor] of floors.entries())
+    for (const [x, y] of floor.hides) {
+      assert.equal(floor.map[y][x], '#');
+      const game = night(index);
+      const front = [[1, 0], [-1, 0], [0, 1], [0, -1]]
+        .map(([a, b]) => ({ x: x + a + 0.5, y: y + b + 0.5 }))
+        .find((p) => '.,'.includes(game.cell(p.x, p.y)));
+      assert.ok(front && game.at(game.field(game.start), front) >= 0, `${floor.name} ${x},${y}`);
+      Object.assign(game.player, front);
+      game.finale = index === 3 && x > 13;
+      game.update(dt, { hide: true });
+      assert.ok(game.player.hidden);
+      for (let i = 0; i < 60 * 30; i++) game.update(dt, { x: 1, y: 1, run: true, turn: 0.01 });
+      assert.equal(game.status, 'play');
+      game.update(dt, { hide: true });
+      assert.ok(!game.player.hidden && game.player.light && game.fits(game.player.x, game.player.y));
+      assert.ok(away(game.player, front) < 0.1);
+    }
+});
+
+test('Yuri leaves a hidden player alone, but a ghost at your back stops you hiding', () => {
+  const game = night(0);
+  const yuri = game.ghosts[0];
+  Object.assign(game.player, { x: 12.5, y: 7.4, a: 0 });
+  Object.assign(yuri, { x: 11.6, y: 7.5 });
+  game.update(dt, { hide: true });
+  assert.equal(game.player.hidden, null);
+  yuri.x = 9.5;
+  game.update(dt, { hide: true });
+  let far = 0;
+  for (let i = 0; i < 60 * 12; i++) {
+    game.update(dt, {});
+    far = Math.max(far, away(yuri, game.player));
+  }
+  assert.ok(far > 5);
+});
+
 test('A careful player can clear every floor on every difficulty', () => {
   for (const level of ['easy', 'normal', 'hard'])
     for (let index = 0; index < 4; index++) {

@@ -134,6 +134,22 @@
     for (let i = 0; i < 3; i++) r(33 + i * 4, 16, 1, 9, '#c3d3c8');
     r(32, 30, 22, 1, '#87a297');
   };
+  // The one piece of furniture with a green light: somewhere to hide.
+  const cabinet = ({ r }) => {
+    r(6, 3, 52, 61, '#0d1b22');
+    for (const x of [8, 33]) {
+      r(x, 5, 23, 56, '#4f9080');
+      r(x, 5, 23, 1, '#8fcab6');
+      r(x, 5, 1, 56, '#74b3a0');
+      r(x + 22, 5, 1, 56, '#33675c');
+      for (let y = 17; y < 29; y += 3) r(x + 4, y, 15, 1, '#173a37');
+      r(x + 4, 46, 15, 10, '#437d6f');
+    }
+    r(28, 34, 2, 8, '#d3dce0');
+    r(34, 34, 2, 8, '#d3dce0');
+    r(25, 7, 14, 6, '#0d1b22');
+    r(26, 8, 12, 4, '#9dffc0');
+  };
   const windowPane = ({ r }) => {
     r(7, 6, 50, 35, '#1b2238');
     r(10, 8, 44, 30, '#1f58b8');
@@ -557,6 +573,7 @@
       alarm: wall(alarm),
       portrait: wall(portrait),
       board: wall(board),
+      cabinet: wall(cabinet),
       window: wall(windowPane),
       shelf,
       pillar,
