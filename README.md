@@ -33,7 +33,7 @@ python -m http.server 8765
 | 전략·퍼즐 | Cosmic Othello | 1인 AI / 2인 대전 |
 | 전략·퍼즐 | Cosmic 2048 | 1인 퍼즐 |
 | 전략·퍼즐 | Cosmic Tetris | 1인 블록 대결 모험 |
-| 아케이드 | Nebula Run | 1인 비행 액션 |
+| 아케이드 | Nebula Run | 1인 탄막 돌파 슈팅 |
 | 아케이드 | Black Hole Eater | 1인 성장 액션 |
 | 아케이드 | Meteor Defense | 1인 디펜스 |
 | 아케이드 | Galaxy Jump | 1인 중력 플랫폼 액션 |
