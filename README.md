@@ -45,7 +45,7 @@ python -m http.server 8765
 | 어드벤처·생존 | Rio Horror School | 1인 호러 어드벤처 |
 | 어드벤처·생존 | Tank Survival | 1인 로그라이트 전차 액션 |
 | 어드벤처·생존 | Prison Life | 1인칭 잠입 어드벤처 |
-| 어드벤처·생존 | Defend the Island | 1인 디펜스 |
+| 어드벤처·생존 | Defend the Island | 1인 물때 타워 디펜스 |
 | 어드벤처·생존 | Save the Island | 1인 섬 방어 생존 |
 | 멀티플레이 | Cute Volleyball | 1인 AI / 2인 대전 |
 | 멀티플레이 | Bomb Survival | 1인 탈출 액션 / 최대 4인 난투 (2인 대전) |

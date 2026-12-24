@@ -308,13 +308,22 @@
     'defend-the-island': {
       title: ['DEFEND', 'THE ISLAND'],
       color: '#58e8cd',
-      menu: '#start',
+      modes: ['쉬움', '보통', '끝없는 공성'],
       selector: '[data-mode]',
-      modes: levels,
-      start: '#start-btn',
-      tip: '사방에서 몰려오는 함대를 막으세요. 골드를 모아 요새를 수리하고 공격을 강화할 수 있습니다.',
-      controls: ['조준 · 연속 공격|클릭 유지 · 터치', '폭풍 일제 사격|Q', '일시 정지|P'],
-      goals: ['함선 5척 격파', '3연속 격파', '5번째 웨이브 진입'],
+      selected: 1,
+      start: '#startBtn',
+      menu: '#startScreen',
+      tip: '밀물이면 배가 해변까지 들어오고, 썰물이면 멀리 내려 갯벌을 걷습니다. 물길을 읽고 탑을 세운 뒤, 성의 대포는 직접 쏘세요. 섬마다 훈장 세 개로 성을 고칠 수 있습니다.',
+      controls: [
+        '탑 짓기 · 고르기|노란 자리 클릭 · 두드리기',
+        '성의 대포|바다 클릭 · Space · 꾹 누르기',
+        '다음 물결 · 빠르기|N · F',
+        '폭풍 · 달의 부름|Q · E',
+        '자리 고르기|방향키 · Enter',
+        '지도 움직이기 · 확대|끌기 · 두 손가락 · 휠',
+        '일시 정지|P · Esc',
+      ],
+      goals: ['첫 섬 지키기', '유령선을 물리치고 달의 종 되찾기', '보통에서 훈장 20개 모으기'],
     },
   };
   window.ArcadeGame = games[document.currentScript.dataset.game];
