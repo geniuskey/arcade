@@ -44,7 +44,7 @@ python -m http.server 8765
 | 어드벤처·생존 | Mine Escape | 1인 탈출 액션 |
 | 어드벤처·생존 | Rio Horror School | 1인 호러 어드벤처 |
 | 어드벤처·생존 | Tank Survival | 1인 웨이브 생존 |
-| 어드벤처·생존 | Prison Life | 1인 잠입 어드벤처 |
+| 어드벤처·생존 | Prison Life | 1인칭 잠입 어드벤처 |
 | 어드벤처·생존 | Defend the Island | 1인 디펜스 |
 | 어드벤처·생존 | Save the Island | 1인 섬 방어 생존 |
 | 멀티플레이 | Cute Volleyball | 1인 AI / 2인 대전 |
@@ -72,5 +72,5 @@ arcade/
 └─ <game-name>/index.html     # 각 게임의 독립 실행 파일
 ```
 
-각 게임은 독립적인 HTML 페이지로 실행됩니다. 공통 시작 화면을 사용하는 게임의 조작 안내와 별 도전 목표는 `assets/arcade/games.js`에서 관리합니다. 게임에서 목표를 달성하면 `ArcadePlay.award(0)`부터 `ArcadePlay.award(2)`까지 해당하는 번호로 별을 기록합니다. Prison Life는 탈출에 성공했을 때 모은 별의 최고 기록을 반영합니다.
+각 게임은 독립적인 HTML 페이지로 실행됩니다. 공통 시작 화면을 사용하는 게임의 조작 안내와 별 도전 목표는 `assets/arcade/games.js`에서 관리합니다. 게임에서 목표를 달성하면 `ArcadePlay.award(0)`부터 `ArcadePlay.award(2)`까지 해당하는 번호로 별을 기록합니다.
 

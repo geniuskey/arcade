@@ -1,391 +1,569 @@
 'use strict';
+(() => {
+  const { Escape, away, wrap, toward } = window.Prison;
+  const art = window.PrisonArt,
+    sound = window.PrisonSound;
+  const $ = (s) => document.querySelector(s);
+  const canvas = $('#view'),
+    view = new window.PrisonView(canvas),
+    map = $('#map').getContext('2d');
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const touch = matchMedia('(any-pointer: coarse)').matches;
+  document.body.classList.toggle('touch', touch);
 
-const $ = (selector) => document.querySelector(selector);
-const dialog = $('dialog'),
-  draw = createRenderer($('canvas'));
-const bestKey = 'prison_life_047_time',
-  soundKey = 'prison_life_sound';
-let enabled = ArcadeStorage.getItem(soundKey) !== 'off',
-  audio,
-  game,
-  previous,
-  frame,
-  beat = 0;
-let best = Number(ArcadeStorage.getItem(bestKey)) || 0;
-const icon = (name) => '<svg aria-hidden="true"><use href="#' + name + '"/></svg>';
-const two = (n) => String(n).padStart(2, '0');
-function format(time) {
-  const ticks = Math.floor(time * 100);
-  return two(Math.floor(ticks / 6000)) + ':' + two(Math.floor(ticks / 100) % 60) + '.' + two(ticks % 100);
-}
-
-for (let i = 0; i < 50; i++) {
-  const star = document.createElement('i');
-  star.style.cssText =
-    'left:' +
-    Math.random() * 99 +
-    '%;top:' +
-    Math.random() * 43 +
-    '%;animation-delay:-' +
-    Math.random() * 6 +
-    's';
-  $('#sky').append(star);
-}
-
-const notes = {
-  start: [330, 494, 660],
-  item: [659, 988],
-  open: [523, 659, 784, 1047],
-  star: [880, 1319, 1760],
-  clear: [523, 659, 784, 987, 1047, 1319],
-  alarm: [220, 147, 220, 147],
-  caught: [220, 196, 147, 98, 55],
-  dash: [170, 230],
-  hide: [247, 165],
-  click: [554],
-};
-function tone(hz, type, volume, length, delay = 0) {
-  const at = audio.currentTime + delay,
-    oscillator = audio.createOscillator(),
-    gain = audio.createGain();
-  oscillator.type = type;
-  oscillator.frequency.value = hz;
-  gain.gain.setValueAtTime(0.0001, at);
-  gain.gain.linearRampToValueAtTime(volume, at + 0.008);
-  gain.gain.exponentialRampToValueAtTime(0.0001, at + length);
-  oscillator.connect(gain).connect(audio.destination);
-  oscillator.start(at);
-  oscillator.stop(at + length);
-}
-function sound(name) {
-  if (!enabled || !window.AudioContext) return;
-  audio ??= new AudioContext();
-  if (audio.state === 'suspended') audio.resume();
-  notes[name].forEach((hz, i) =>
-    tone(hz, hz > 300 ? 'square' : 'triangle', hz > 300 ? 0.033 : 0.11, 0.22, i * 0.085),
-  );
-}
-
-// The same pulse doubles in speed during pursuit. Use the mission clock
-// so pausing or switching tabs never queues missed notes.
-function soundtrack() {
-  const tick = Math.floor(game.clock / 0.15625);
-  if (!enabled || !audio || tick === beat || game.status !== 'playing') return;
-  beat = tick;
-  const root = [73.42, 65.41, 55, 58.27][Math.floor(beat / 16) % 4];
-  if (game.chased) {
-    tone(root * (beat % 2 ? 2 : 1), 'triangle', 0.075, 0.2);
-    if (beat % 4 === 0) tone(880, 'square', 0.012, 0.08);
-  } else if (beat % 4 === 0 || beat % 8 === 3) {
-    tone(root * (beat % 8 === 3 ? 2 : 1), 'triangle', 0.069, 0.45);
-    if (beat % 16 === 4 || beat % 16 === 12) tone(root * (beat % 16 === 4 ? 6 : 4), 'sine', 0.024, 0.66);
-  }
-}
-function updateAudio() {
-  $('#sound').innerHTML = icon(enabled ? 'volume' : 'muted');
-  $('#sound').ariaLabel = enabled ? '소리 끄기' : '소리 켜기';
-}
-function toggleAudio() {
-  enabled = !enabled;
-  ArcadeStorage.setItem(soundKey, enabled ? 'on' : 'off');
-  updateAudio();
-  sound('click');
-}
-updateAudio();
-$('#sound').onclick = toggleAudio;
-$('#full').hidden = !document.fullscreenEnabled;
-$('#full').onclick = async () => {
-  try {
-    if (document.fullscreenElement) await document.exitFullscreen();
-    else await document.documentElement.requestFullscreen();
-  } catch {
-    $('#full').hidden = true;
-  }
-};
-document.onfullscreenchange = () => {
-  $('#full').innerHTML = icon(document.fullscreenElement ? 'collapse' : 'expand');
-  $('#full').ariaLabel = document.fullscreenElement ? '전체 화면 종료' : '전체 화면';
-};
-
-const touch = () => getComputedStyle($('#controls')).display !== 'none';
-const keys = new Set(),
-  stick = $('#stick');
-let dx = 0,
-  dy = 0,
-  pointer = null,
-  use = false,
-  dash = false;
-function resetStick() {
-  pointer = null;
-  dx = dy = 0;
-  stick.firstElementChild.style.transform = '';
-}
-function resetInput() {
-  keys.clear();
-  use = dash = false;
-  resetStick();
-}
-function moveStick(e) {
-  if (e.pointerId !== pointer) return;
-  const r = stick.getBoundingClientRect(),
-    limit = r.width * 0.33;
-  const x = e.clientX - r.left - r.width / 2,
-    y = e.clientY - r.top - r.height / 2;
-  const d = Math.hypot(x, y);
-  const factor = Math.max(d, limit);
-  dx = Math.abs(x) < d * 0.28 ? 0 : x / factor;
-  dy = Math.abs(y) < d * 0.28 ? 0 : y / factor;
-  stick.firstElementChild.style.transform = 'translate(' + dx * limit + 'px,' + dy * limit + 'px)';
-}
-stick.onpointerdown = (e) => {
-  pointer = e.pointerId;
-  stick.setPointerCapture(pointer);
-  moveStick(e);
-};
-stick.onpointermove = moveStick;
-stick.onlostpointercapture = (e) => {
-  if (e.pointerId === pointer) resetStick();
-};
-$('#dash').onpointerdown = () => (dash = true);
-$('#use').onpointerdown = () => (use = true);
-const held = (a, b) => Number(keys.has(a) || keys.has(b));
-window.addEventListener('keydown', (e) => {
-  if (dialog.open && game?.status === 'playing' && e.code === 'KeyP' && !e.repeat)
-    return $('#confirm').click();
-  if (dialog.open) return;
-  if (!game) {
-    if (e.code === 'Enter' && e.target === document.body && !e.repeat) start();
-    return;
-  }
-  if (['Escape', 'KeyP'].includes(e.code)) {
-    e.preventDefault();
-    if (!e.repeat) pause();
-    return;
-  }
-  if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
-  if (e.repeat) return;
-  keys.add(e.code);
-  if (['KeyH', 'KeyE', 'Space'].includes(e.code)) use = true;
-  if (['ShiftLeft', 'ShiftRight', 'KeyX'].includes(e.code)) dash = true;
-});
-window.addEventListener('keyup', (e) => keys.delete(e.code));
-window.addEventListener('blur', pause);
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden) pause();
-});
-
-function setText(selector, text) {
-  const node = $(selector);
-  if (node.textContent !== text) node.textContent = text;
-}
-
-function render() {
-  draw(game);
-  const { player, nearby, level, stars, catches, required } = game;
-  const left = game.targets.length;
-  const key = touch() ? '행동' : 'E';
-  const action = player.hidden
-    ? '나오기'
-    : nearby?.type === 'L'
-      ? '숨기'
-      : nearby?.type === 'T'
-        ? '차단'
-        : '행동';
-  let hint = level.tip;
-  if (game.clock > 4)
-    hint = touch() ? '파란 사물함에서 숨을 수 있어요' : '이동 WASD / 방향키　 대시 Shift　 행동 E';
-  if (game.chased) hint = '추격 중! 경비의 시야를 벗어나세요';
-  if (left && distance(player, game.exit) < 1.25) hint = '잠긴 출구입니다. 임무를 완료하세요';
-
-  if (!player.hidden && nearby?.type === 'T') hint = '초록 칸에 맞춰 [' + key + '] 전원 차단';
-  if (game.noticeTime > 0) hint = game.notice;
-  if (!game.respawn && (player.hidden || nearby?.type === 'L'))
-    hint = '[' + key + '] 사물함 ' + (player.hidden ? '나오기' : '숨기');
-  if (!left && distance(player, game.exit) < 1.7) hint = '출구로 들어가세요';
-  setText('#hint', hint);
-  setText(
-    '#objective',
-    left ? level.task + (required > 1 ? '  ' + (required - left) + '/' + required : '') : '열린 출구로 이동',
-  );
-  setText('#use', action);
-  $('#dash').classList.toggle('cooldown', player.cooldown > 0);
-  setText('time', format(game.time));
-  if ($('#lives').dataset.lost !== String(catches)) {
-    $('#lives').dataset.lost = catches;
-    $('#lives').innerHTML = icon('heart').repeat(3);
-    [...$('#lives').children].forEach((heart, i) => heart.classList.toggle('lost', i >= 3 - catches));
-    $('#lives').ariaLabel = '남은 기회 ' + (3 - catches);
-  }
-  if ($('#stars').textContent !== stars + '/3') $('#stars').innerHTML = icon('star') + stars + '/3';
-}
-
-function loop(now) {
-  let dt = Math.min(0.1, (now - previous) / 1000);
-  previous = now;
-  const x = dx + held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft');
-  const y = dy + held('KeyS', 'ArrowDown') - held('KeyW', 'ArrowUp');
-  while (dt > 0 && game.status === 'playing') {
-    const step = Math.min(dt, 1 / 90);
-    game.update(step, { x, y, dash, use });
-    dash = use = false;
-    dt -= step;
-  }
-  render();
-  soundtrack();
-  if (game.status === 'playing') frame = requestAnimationFrame(loop);
-  else finish();
-}
-
-function panel(caption, title, body, confirm, proceed, cancel) {
-  cancelAnimationFrame(frame);
-  resetInput();
-  setText('#caption', caption);
-  setText('#heading', title);
-  $('#info').innerHTML = body;
-  $('#cancel').hidden = !cancel;
-  setText('#confirm', confirm);
-  $('#confirm').onclick = () => {
-    dialog.close();
-    proceed();
+  // The intro belongs to ../assets/arcade/play.js. It drives these hidden controls.
+  const intro = $('#startScreen');
+  let level = 'normal';
+  for (const b of document.querySelectorAll('[data-diff]')) b.onclick = () => (level = b.dataset.diff);
+  $('#startBtn').onclick = () => {
+    intro.classList.remove('active');
+    sound.wake();
+    game = new Escape(level, hear);
+    enter(0);
   };
-  $('#cancel').onclick = () => {
-    dialog.close();
-    menu();
-  };
-  dialog.oncancel = (e) => {
-    e.preventDefault();
-    if (!game || game.status === 'playing') $('#confirm').click();
-  };
-  dialog.showModal();
-  $('#confirm').focus({ preventScroll: true });
-  dialog.scrollTop = 0;
-}
-function row(label, value) {
-  return '<div>' + label + '<b>' + value + '</b></div>';
-}
-function menu() {
-  document.body.dataset.screen = 'menu';
-  $('#run').hidden = true;
-  game = null;
-  setText('#best', best ? format(best) : '--:--.--');
-}
-function resume() {
-  document.activeElement.blur();
-  previous = performance.now();
-  frame = requestAnimationFrame(loop);
-}
-function beginStage() {
-  $('#stage').innerHTML = two(game.index + 1) + '<b>' + game.level.name + '</b>';
-  render();
-  sound('start');
-  resume();
-}
-function start() {
-  game = new Escape(sound);
-  document.body.dataset.screen = 'game';
-  $('#run').hidden = false;
-  beginStage();
-}
-function pause() {
-  if (!game || dialog.open || game.status !== 'playing') return;
-  panel(
-    'PAUSED',
-    '일시 정지',
-    '<p>' + game.level.tip + '</p>' + '<button id="pause-sound"></button>',
-    '계속하기',
-    resume,
-    true,
-  );
-  const button = $('#pause-sound');
-  const label = () => (button.textContent = enabled ? '소리 끄기' : '소리 켜기');
-  button.onclick = () => {
-    toggleAudio();
-    label();
-  };
-  label();
-}
-function finish() {
-  if (game.status === 'clear') {
-    const next = blocks[game.index + 1];
-    const tip =
-      game.index === 0
-        ? '양쪽 단말기에서 커서가 초록 칸에 올 때 <b>' +
-          (touch() ? '행동 버튼' : 'E 키') +
-          '</b>을 누르세요. 실패하면 경비가 쫓아옵니다.'
-        : '오른쪽 위의 열쇠를 얻고 정문으로 탈출하세요. 탐조등에 오래 머물면 즉시 붙잡힙니다.';
-    panel(
-      'STAGE ' + two(game.index + 1) + ' CLEAR',
-      game.level.name + ' 통과',
-      row('누적 시간', format(game.time)) + row('보너스 별', game.stars + ' / 3') + '<p>' + tip + '</p>',
-      next.name + ' 진입',
-      () => {
-        game.load(game.index + 1);
-        beginStage();
+
+  const rules = [
+    ['guard', '경비 두 명이 허리에 <b>열쇠</b>를 차고 다닙니다. 앉아서 걸으면 발소리가 나지 않아요. 뒤로 다가가 열쇠를 빼내세요.', 'C', '앉아서 조용히 걷기'],
+    ['dog', '<b>경비견</b>은 걷는 소리도 멀리서 듣습니다. 앉아서 움직이고, 동전을 던져 다른 곳으로 보내세요. 부품을 모으면 절단기가 됩니다.', 'SPACE', '동전 던지기'],
+    ['camera', '붉은 빛은 <b>CCTV</b>의 시야입니다. 벽의 차단기를 내리면 그 구역의 불과 카메라가 꺼져요. 곧 경비가 확인하러 오니 자리를 피하세요.', 'E', '길게 눌러 차단기 내리기'],
+    ['tower', '<b>탐조등</b>이 지나갈 때는 상자 옆에 붙어 앉으세요. 발전기 두 대를 끄면 전기 철조망을 자를 수 있습니다.', 'E', '길게 눌러 철조망 자르기'],
+  ];
+  const touchNames = { C: '앉기', SPACE: '동전', E: '행동' };
+
+  let game,
+    state = 'menu', // menu | card | play | caught | pause
+    fx,
+    clock = 0,
+    walk = 0,
+    since = 0,
+    lastTime = 0,
+    left = 0,
+    toastTimer;
+  const keys = new Set(),
+    stick = { x: 0, y: 0 },
+    once = {};
+  let turn = 0,
+    pitch = 0;
+
+  // ---------- screens ----------
+  const card = $('#card');
+  let onConfirm;
+  function show({ face, tag, title, text, ok, confirm, extra, kind = '' }) {
+    card.className = kind;
+    $('#face').hidden = !face;
+    if (face) {
+      const c = $('#face').getContext('2d');
+      c.clearRect(0, 0, 80, 80);
+      c.drawImage(face.canvas, (80 - face.w) / 2, (80 - face.h) / 2);
+    }
+    $('#tag').textContent = tag;
+    $('#title').textContent = title;
+    $('#text').innerHTML = text;
+    $('#ok').textContent = ok;
+    onConfirm = confirm;
+    const more = $('#more');
+    more.replaceChildren();
+    for (const [label, action] of extra || []) {
+      const b = document.createElement('button');
+      b.textContent = label;
+      b.onclick = action;
+      more.append(b);
+    }
+    card.hidden = false;
+    $('#toast').hidden = true;
+    release();
+    $('#ok').focus({ preventScroll: true });
+    // A key held from play must not dismiss the card straight away.
+    since = performance.now();
+  }
+  function confirm() {
+    if (performance.now() - since < 350) return;
+    onConfirm();
+  }
+  $('#ok').onclick = confirm;
+  function hide() {
+    card.hidden = true;
+    document.activeElement?.blur();
+  }
+  function resume() {
+    hide();
+    state = 'play';
+    lastTime = 0;
+    lock();
+  }
+
+  function enter(index) {
+    game.load(index);
+    ready();
+    if (index === 1) ArcadePlay.award(0);
+    state = 'card';
+    const { name, rule } = game.block;
+    const [face, text, key, action] = rules[index];
+    show({
+      face: art.faces[face],
+      tag: `${index + 1}구역 · ${name}`,
+      title: rule,
+      text: `${text}<span class="key"><kbd>${touch ? touchNames[key] : key}</kbd>${action}</span><span class="key safe"><kbd>${touch ? '행동' : 'E'}</kbd>파란 불빛 사물함에 숨기</span>`,
+      ok: index ? '들어가기' : '시작하기',
+      confirm: resume,
+    });
+  }
+  // Reset the picture for a fresh start on the current block.
+  function ready() {
+    view.load(game);
+    sound.restart();
+    pitch = 0;
+    fx = { pitch: 0, bob: 0, sway: 0, eye: 0.6, reach: 0, calm };
+    $('#floor').textContent = game.block.name;
+    $('#item').src = art.props[game.block.item.id].canvas.toDataURL();
+    hud();
+  }
+  function home() {
+    hide();
+    state = 'menu';
+    sound.quiet();
+    intro.classList.add('active');
+  }
+  const homeButton = ['메인 화면', home];
+
+  function pause() {
+    if (state !== 'play') return;
+    state = 'pause';
+    sound.quiet();
+    show({
+      tag: `${game.block.name} · ${game.block.rule}`,
+      title: '일시 정지',
+      text: help(),
+      ok: '계속하기',
+      confirm: resume,
+      extra: [homeButton],
+      kind: 'plain',
+    });
+  }
+  const help = () =>
+    touch
+      ? '왼쪽을 끌어 이동 · 오른쪽을 끌어 둘러보기'
+      : '<span class="keys"><kbd>WASD</kbd>이동<kbd>마우스 ← →</kbd>둘러보기<kbd>C</kbd>앉기<kbd>SHIFT</kbd>달리기<kbd>E</kbd>행동 · 숨기<kbd>SPACE</kbd>동전 던지기<kbd>Q</kbd>뒤돌아보기<kbd>M</kbd>지도</span>';
+
+  const time = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+
+  function won() {
+    state = 'card';
+    sound.quiet();
+    const key = 'prison_escape_best_' + level,
+      best = Number(ArcadeStorage.getItem(key)) || Infinity;
+    if (game.time < best) ArcadeStorage.setItem(key, game.time.toFixed(1));
+    const record = `<small>탈출 ${time(game.time)} · 최고 ${time(Math.min(best, game.time))} · 발각 ${game.alarms}번 · 체포 ${game.catches}번 · 증거 ${game.papers}/4</small>`;
+    ArcadePlay.award(1);
+    const all = game.papers === 4;
+    if (all) {
+      ArcadePlay.award(2);
+      sound.play.home();
+    } else sound.play.clear();
+    show({
+      face: art.faces.hero,
+      tag: all ? '진짜 결말' : '탈옥 성공',
+      title: all ? '누명을 벗다' : '철조망 너머로',
+      text: all
+        ? '아침 뉴스에 교도소장의 얼굴이 나왔다. 047번은 증거 봉투를 내려놓고 초인종을 눌렀다. "아빠!" 식탁 위에는 초가 그대로 꽂힌 케이크가 놓여 있었다.' + record
+        : '047번은 밤길을 달렸다. 하지만 누명은 그대로다. 구역마다 남은 <b>증거</b>를 모두 찾으면 떳떳하게 집에 돌아갈 수 있을까?' + record,
+      ok: '다시 하기',
+      confirm: again,
+      extra: [homeButton],
+      kind: all ? 'dawn' : '',
+    });
+  }
+  function again() {
+    game = new Escape(level, hear);
+    enter(0);
+  }
+  function lost() {
+    state = 'card';
+    const index = game.index,
+      papers = game.papers - (game.evidence.taken ? 1 : 0);
+    show({
+      face: art.faces[game.killer],
+      tag: `${game.block.name}에서 붙잡혔다`,
+      title: '독방으로',
+      text: {
+        guard: '쫓기면 모퉁이를 돌아 시야를 끊고 사물함에 숨으세요. 느낌표가 물음표로 바뀌면 경비가 놓친 겁니다.',
+        dog: '경비견 근처에서는 꼭 앉아서 움직이세요. 동전을 반대쪽으로 던지면 그쪽으로 달려갑니다.',
+      }[game.killer],
+      ok: '이 구역부터 다시',
+      confirm() {
+        // Evidence from earlier blocks stays with you; the clock keeps running.
+        const { time: spent, catches, alarms } = game;
+        game = new Escape(level, hear);
+        Object.assign(game, { time: spent, catches, alarms, papers });
+        enter(index);
       },
-      true,
-    );
-    return;
+      extra: [homeButton],
+    });
   }
-  const won = game.status === 'won';
-  if (won) {
-    const collected = (1 << game.stars) - 1;
-    const previous = Number(ArcadeStorage.getItem('arcade_stars_prison-life'));
-    ArcadeStorage.setItem('arcade_stars_prison-life', previous | collected);
-  }
-  const record = won && (!best || game.time < best);
-  if (record) {
-    best = game.time;
-    ArcadeStorage.setItem(bestKey, best);
-  }
-  const rank =
-    game.stars === 3 && !game.catches && !game.alarms
-      ? 'S'
-      : !game.catches
-        ? 'A'
-        : game.catches === 1
-          ? 'B'
-          : 'C';
-  panel(
-    won ? (record ? 'NEW RECORD' : 'ESCAPED') : 'GAME OVER',
-    won ? '탈옥 성공!　' + rank + '등급' : '탈옥 실패',
-    row(won ? '탈출 시간' : '도달 구역', won ? format(game.time) : game.level.name) +
-      row('보너스 별', game.stars + ' / 3') +
-      row('발각 / 체포', game.alarms + ' / ' + game.catches) +
-      (won
-        ? row('최고 기록', format(best))
-        : '<p>경비와 닿으면 붙잡힙니다.<br>사물함에 숨거나 대시로 거리를 벌리세요.</p>'),
-    '다시 도전',
-    start,
-    true,
-  );
-}
 
-$('#start').onclick = start;
-$('#pause').onclick = pause;
-$('#help').onclick = () => {
-  sound('click');
-  const controls = touch()
-    ? [
-        ['이동', '왼쪽 스틱'],
-        ['대시', '대시 버튼'],
-        ['숨기 / 나오기 / 전원 차단', '행동'],
-      ]
-    : [
-        ['이동', 'WASD / 방향키'],
-        ['대시', 'Shift'],
-        ['숨기 / 나오기 / 전원 차단', 'E / Space'],
-        ['일시 정지', 'Esc / P'],
-      ];
-  panel(
-    'HOW TO PLAY',
-    '게임 방법',
-    '<p>키카드 두 장을 모아 수감동을 나가고<br>통제실과 운동장을 지나 탈옥하세요.</p>' +
-      controls.map((r) => row(...r)).join('') +
-      '<p>노란 시야에 머물면 경비가 쫓아옵니다.<br>파란 사물함에 숨어 추격을 피하세요.<br>세 번 붙잡히면 도전이 끝납니다.</p>' +
-      '<p><b>★ S등급</b>　발각과 체포 없이 별 3개 수집</p>',
-    '확인',
-    () => sound('click'),
-    false,
-  );
-};
-menu();
+  function toast(text, tone = '') {
+    const el = $('#toast');
+    el.textContent = text;
+    el.className = tone;
+    el.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => (el.hidden = true), 2400);
+  }
+
+  // ---------- events from the game ----------
+  const place = (at) => {
+    const p = game.player,
+      a = wrap(toward(p, at) - p.a);
+    return { pan: Math.sin(a) * 0.85, level: Math.max(0, 1 - away(at, p) / 11) ** 1.5 };
+  };
+  let lockedAt = 0;
+  function hear(name, data) {
+    const s = sound.play;
+    if (name === 'step' || name === 'crouch') s[name](data);
+    else if (name === 'door' || name === 'clink') {
+      const { pan, level: loud } = place(data);
+      s[name](pan, loud);
+    } else if (['hide', 'unhide', 'throw', 'tired', 'snip'].includes(name)) s[name]();
+    else if (name === 'watched') toast('경비가 보고 있다! 시야를 먼저 끊자', 'bad');
+    else if (name === 'suspect') {
+      s.suspect(place(data).pan, data.kind === 'dog');
+      toast(data.kind === 'dog' ? '경비견이 귀를 세웠다' : '경비가 살피러 온다');
+    } else if (name === 'spotted') {
+      s.spotted(place(data).pan, data.kind === 'dog');
+      toast(data.kind === 'dog' ? '경비견이 달려온다!' : '들켰다! 시야를 끊고 숨자', 'bad');
+    } else if (name === 'alarm') {
+      s.alarm();
+      toast(game.block.outdoor ? '탐조등에 걸렸다! 경비가 온다' : 'CCTV에 찍혔다! 경비가 온다', 'bad');
+    } else if (name === 'lost') toast('따돌렸다. 아직 근처를 찾고 있다');
+    else if (name === 'item') {
+      if (game.switches.length) s.power();
+      else s.item(data);
+      if (!game.open) toast(`${game.block.item.name} ${data} / ${game.block.need}`);
+    } else if (name === 'unlock') {
+      s.unlock();
+      toast(game.block.outdoor ? '전기가 끊겼다! 초록 불빛의 철조망을 자르자' : '출구를 열 수 있다! 초록 불빛으로 가자', 'good');
+    } else if (name === 'locked') {
+      if (clock - lockedAt < 2.5) return;
+      lockedAt = clock;
+      s.locked();
+      toast(game.block.outdoor ? '전기가 흐른다. 발전기부터 끄자' : `잠겨 있다. ${game.block.item.left} ${game.block.need - game.got}개 더 필요해`);
+    } else if (name === 'evidence') {
+      s.evidence();
+      state = 'card';
+      show({
+        face: art.props.evidence,
+        tag: `증거 ${game.papers} / 4`,
+        title: `${game.block.name}에서 찾은 증거`,
+        text: data,
+        ok: '챙기기',
+        confirm: resume,
+        kind: 'paper',
+      });
+    } else if (name === 'caught') {
+      state = 'caught';
+      $('#hud').hidden = $('#slats').hidden = true;
+      since = performance.now();
+      sound.quiet();
+      if (data.kind === 'dog') s.bite();
+      else s.caught();
+      if (touch) navigator.vibrate?.(250);
+    } else if (name === 'clear') {
+      s.clear();
+      enter(game.index + 1);
+    } else if (name === 'won') won();
+  }
+
+  // ---------- HUD ----------
+  const small = {};
+  const set = (id, value) => {
+    if (small[id] === value) return;
+    small[id] = value;
+    return true;
+  };
+  function hud() {
+    if (set('lives', game.lives))
+      $('#lives').innerHTML = '<i></i>'.repeat(game.lives) + '<i class="gone"></i>'.repeat(game.level.lives - game.lives);
+    $('#lives').ariaLabel = `남은 기회 ${game.lives}번`;
+    if (set('got', game.got + '/' + game.block.need)) $('#count').textContent = `${game.got} / ${game.block.need}`;
+    if (set('papers', game.papers)) $('#papers').textContent = game.papers;
+    if (set('coins', game.coins)) $('#coins b').textContent = game.coins;
+    const p = game.player,
+      job = game.target()?.type;
+    const [label, hold] = {
+      leave: ['나가기'],
+      hide: ['숨기'],
+      steal: ['열쇠 빼내기'],
+      switch: [game.block.outdoor ? '발전기 끄기' : '차단기 내리기', true],
+      cut: ['철조망 자르기', true],
+    }[job] || [''];
+    if (set('hint', label)) {
+      $('#hint').hidden = $('#use').hidden = !label;
+      $('#hint').innerHTML = `<kbd>E</kbd>${label}${hold ? ' <small>길게</small>' : ''}`;
+      $('#use').innerHTML = label + (hold ? '<small>길게 누르기</small>' : '');
+    }
+    $('#task').hidden = game.task === null;
+    $('#task').style.setProperty('--fill', (game.task || 0).toFixed(3));
+    // The eye opens as somebody makes you out.
+    $('#eye').style.setProperty('--open', game.exposure.toFixed(2));
+    $('#eye').className = game.chased ? 'chase' : game.exposure > 0.05 ? 'seen' : p.hidden || p.crouch ? 'calm' : '';
+    $('[data-act=crouch]').classList.toggle('on', p.crouch);
+    $('#slats').hidden = !p.hidden;
+    $('#stamina').style.setProperty('--fill', p.stamina.toFixed(3));
+    $('#stamina').classList.toggle('tired', p.tired);
+    $('#stamina').classList.toggle('full', p.stamina === 1);
+    // Red closes in from the side the danger is on, for playing without sound.
+    const danger = Math.max(0, game.danger - 0.3);
+    const el = $('#danger').style;
+    el.setProperty('--level', danger.toFixed(2));
+    el.setProperty('--x', `${(50 + Math.sin(game.bearing) * 62).toFixed(0)}%`);
+    el.setProperty('--y', `${(50 - Math.cos(game.bearing) * 62).toFixed(0)}%`);
+    drawMap();
+  }
+  function drawMap() {
+    const { w, h, player: p } = game,
+      n = 5;
+    if (map.canvas.width !== w * n || map.canvas.height !== h * n) {
+      map.canvas.width = w * n;
+      map.canvas.height = h * n;
+    }
+    map.clearRect(0, 0, w * n, h * n);
+    const dot = (at, color, r) => {
+      map.fillStyle = color;
+      map.fillRect(Math.round(at.x * n) - r, Math.round(at.y * n) - r, r * 2, r * 2);
+    };
+    const colors = { '#': '#7a8396', '=': '#a8b4c6', '%': '#8595ad', K: '#59667a', H: '#3f9fd8', P: '#7a8396', T: '#ffb347', D: '#d9894a', c: '#7d5a36', t: '#5d6978', b: '#4d6350', ',': '#262b3a', '.': '#1a2338' };
+    // He has worked in every one of these blocks: the plan is known, the details are not.
+    for (let y = 0; y < h; y++)
+      for (let x = 0; x < w; x++) {
+        const c = game.cells[y][x];
+        map.globalAlpha = game.seen[y * w + x] ? 1 : 0.38;
+        map.fillStyle = c === 'X' ? (game.open ? '#9dffc0' : '#ff2d3f') : colors[c];
+        map.fillRect(x * n, y * n, n, n);
+      }
+    map.globalAlpha = 1;
+    const known = (at) => game.seen[Math.floor(at.y) * w + Math.floor(at.x)];
+    for (const i of game.items) if (!i.taken && known(i)) dot(i, '#ffd76a', 2);
+    for (const s of game.switches) if (!s.done && Math.floor(clock * 3) % 2) dot(s, '#fffdf5', 2);
+    if (!game.evidence.taken && known(game.evidence)) dot(game.evidence, '#ff9a5c', 2);
+    if (game.open && Math.floor(clock * 4) % 2) dot(game.exit, '#9dffc0', 4);
+    for (const l of game.lights) {
+      map.fillStyle = '#fff2c066';
+      map.beginPath();
+      map.arc(l.x * n, l.y * n, 1.5 * n, 0, 7);
+      map.fill();
+    }
+    const cone = (at, range, half, color) => {
+      map.fillStyle = color;
+      map.beginPath();
+      map.moveTo(at.x * n, at.y * n);
+      map.arc(at.x * n, at.y * n, range * n, at.a - half, at.a + half);
+      map.fill();
+    };
+    for (const c of game.cameras) if (c.on && known(c)) cone(c, 4, 0.36, '#ff2d3f77');
+    // Guards you can see or hear.
+    for (const g of game.guards)
+      if (game.known(g)) {
+        const hot = g.mode === 'chase';
+        if (g.kind === 'guard') cone(g, 3.4, 0.58, hot ? '#ff2d3f77' : '#ffe9a855');
+        dot(g, hot ? '#ff2d3f' : g.mode === 'check' ? '#ffd76a' : '#ffb347', 3);
+        if (g.key) dot(g, '#fffdf5', 1);
+      }
+    map.save();
+    map.translate(p.x * n, p.y * n);
+    map.rotate(p.a);
+    map.fillStyle = '#fffdf5';
+    map.beginPath();
+    map.moveTo(6, 0);
+    map.lineTo(-4, -4);
+    map.lineTo(-4, 4);
+    map.fill();
+    map.restore();
+  }
+
+  // ---------- input ----------
+  const moveKeys = {
+    KeyW: [0, 1], ArrowUp: [0, 1], KeyS: [0, -1], ArrowDown: [0, -1], KeyA: [-1, 0], KeyD: [1, 0],
+  };
+  const press = { KeyQ: 'back', KeyC: 'crouch', KeyE: 'use', Space: 'throw', KeyM: 'map', KeyP: 'pause', Escape: 'pause' };
+  function act(name) {
+    if (state !== 'play') return;
+    if (name === 'pause') pause();
+    else if (name === 'map') $('#map').classList.toggle('off');
+    else once[name] = true;
+  }
+  function release() {
+    keys.clear();
+    stick.x = stick.y = turn = 0;
+    $('#knob').style.transform = '';
+    for (const k in once) delete once[k];
+    for (const b of document.querySelectorAll('.held')) b.classList.remove('held');
+    if (state !== 'play' && document.pointerLockElement) document.exitPointerLock();
+  }
+  addEventListener('keydown', (e) => {
+    if (state === 'menu' || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (!card.hidden) {
+      if (e.repeat) return e.preventDefault();
+      if (state === 'pause' && (e.code === 'Escape' || e.code === 'KeyP')) confirm();
+      else if (['Enter', 'Space'].includes(e.code) && !card.contains(document.activeElement)) {
+        e.preventDefault();
+        confirm();
+      }
+      return;
+    }
+    if (e.code in moveKeys || e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
+    keys.add(e.code);
+    if (!e.repeat && press[e.code]) act(press[e.code]);
+  });
+  addEventListener('keyup', (e) => keys.delete(e.code));
+  addEventListener('blur', () => (state === 'play' ? pause() : release()));
+  document.addEventListener('visibilitychange', () => document.hidden && pause());
+
+  let hadLock = false;
+  async function lock() {
+    if (touch || document.pointerLockElement) return;
+    try {
+      await canvas.requestPointerLock();
+    } catch {
+      // Dragging still turns the view, and a click asks again.
+    }
+  }
+  document.addEventListener('pointerlockchange', () => {
+    if (document.pointerLockElement) hadLock = true;
+    else if (hadLock) {
+      hadLock = false;
+      pause();
+    }
+  });
+  const look = (dx, dy, k) => {
+    turn += dx * k;
+    pitch = Math.max(-46, Math.min(46, pitch - dy * k * 90));
+  };
+  addEventListener('mousemove', (e) => {
+    if (state === 'play' && document.pointerLockElement) look(e.movementX, e.movementY, 0.0024);
+  });
+
+  // Left half of the screen is a floating stick, the rest turns the head.
+  const fingers = new Map();
+  const pad = $('#pad');
+  $('#stage').addEventListener('pointerdown', (e) => {
+    if (state !== 'play' || e.target.closest('button')) return;
+    if (e.pointerType === 'mouse') lock();
+    const moves = e.pointerType !== 'mouse' && e.clientX < innerWidth * 0.45 && ![...fingers.values()].some((f) => f.moves);
+    fingers.set(e.pointerId, { x: e.clientX, y: e.clientY, moves });
+    if (moves) {
+      pad.style.left = e.clientX + 'px';
+      pad.style.top = e.clientY + 'px';
+      pad.classList.add('live');
+    }
+  });
+  addEventListener('pointermove', (e) => {
+    const f = fingers.get(e.pointerId);
+    if (!f || state !== 'play' || document.pointerLockElement) return;
+    const dx = e.clientX - f.x,
+      dy = e.clientY - f.y;
+    if (f.moves) {
+      const size = Math.max(1, Math.hypot(dx, dy) / 44);
+      stick.x = dx / 44 / size;
+      stick.y = -dy / 44 / size;
+      $('#knob').style.transform = `translate(${dx / size}px,${dy / size}px)`;
+    } else {
+      look(dx, dy, e.pointerType === 'mouse' ? 0.005 : 0.0075);
+      f.x = e.clientX;
+      f.y = e.clientY;
+    }
+  });
+  for (const type of ['pointerup', 'pointercancel'])
+    addEventListener(type, (e) => {
+      if (fingers.get(e.pointerId)?.moves) {
+        stick.x = stick.y = 0;
+        $('#knob').style.transform = '';
+        pad.removeAttribute('style');
+        pad.classList.remove('live');
+      }
+      fingers.delete(e.pointerId);
+    });
+  for (const b of document.querySelectorAll('[data-act]')) {
+    b.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      b.classList.add('held');
+      b.setPointerCapture(e.pointerId);
+      if (b.dataset.act !== 'run') act(b.dataset.act);
+    });
+    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'])
+      b.addEventListener(type, () => b.classList.remove('held'));
+  }
+  $('#pause').onclick = pause;
+  addEventListener('contextmenu', (e) => state !== 'menu' && e.preventDefault());
+
+  function read(dt) {
+    let { x, y } = stick;
+    for (const [code, [a, b]] of Object.entries(moveKeys))
+      if (keys.has(code)) {
+        x += a;
+        y += b;
+      }
+    const arrows = (keys.has('ArrowRight') ? 1 : 0) - (keys.has('ArrowLeft') ? 1 : 0);
+    const input = {
+      x,
+      y,
+      turn: turn + arrows * 2.7 * dt,
+      run: keys.has('ShiftLeft') || keys.has('ShiftRight') || !!$('[data-act=run].held'),
+      hold: keys.has('KeyE') || !!$('[data-act=use].held'),
+      ...once,
+    };
+    turn = 0;
+    for (const k in once) delete once[k];
+    return input;
+  }
+
+  // ---------- frame ----------
+  function fit() {
+    const box = canvas.getBoundingClientRect();
+    if (box.width && box.height) view.resize(box.width / box.height);
+  }
+  addEventListener('resize', fit);
+  const STEP = 1 / 60;
+  function frame(now) {
+    requestAnimationFrame(frame);
+    if (state === 'menu' || !game) return;
+    const dt = lastTime ? Math.min(0.1, (now - lastTime) / 1000) : STEP;
+    lastTime = now;
+    fit();
+    if (state === 'caught') {
+      const k = (now - since) / 1250;
+      if (k < 1) return view.caught(game.killer, k, calm);
+      $('#hud').hidden = false;
+      hud();
+      if (game.status === 'over') return lost();
+      game.reset();
+      ready();
+      state = 'play';
+      toast(`끌려 돌아왔다. 남은 기회 ${game.lives}번`, 'bad');
+      return;
+    }
+    if (state === 'play') {
+      clock += dt;
+      left += dt;
+      while (left >= STEP && state === 'play') {
+        left -= STEP;
+        game.update(STEP, read(STEP));
+      }
+      if (state === 'caught' || state === 'menu') return;
+      const p = game.player;
+      walk += p.moving ? dt * (p.running ? 12 : 7.5) : 0;
+      const amount = calm ? 0 : p.moving ? (p.running ? 4 : 2) : 0;
+      fx.bob += (Math.sin(walk) * amount - fx.bob) * Math.min(1, dt * 14);
+      fx.sway += (Math.cos(walk / 2) * amount * 2.4 - fx.sway) * Math.min(1, dt * 9);
+      fx.pitch = Math.round(pitch);
+      fx.eye += ((p.crouch && !p.hidden ? 0.4 : 0.6) - fx.eye) * Math.min(1, dt * 11);
+      fx.reach += ((game.coin ? 1 : 0) - fx.reach) * Math.min(1, dt * 8);
+      if (state === 'play') sound.ambience(game, clock, place);
+      hud();
+    }
+    view.draw(clock, fx);
+  }
+  requestAnimationFrame(frame);
+
+  // For automated checks in the browser.
+  window.prisonDebug = { get game() { return game; }, get state() { return state; }, enter, view };
+})();
