@@ -48,7 +48,7 @@ python -m http.server 8765
 | 어드벤처·생존 | Defend the Island | 1인 디펜스 |
 | 어드벤처·생존 | Save the Island | 1인 섬 방어 생존 |
 | 멀티플레이 | Cute Volleyball | 1인 AI / 2인 대전 |
-| 멀티플레이 | Bomb Survival | 1인 AI / 2인 생존 |
+| 멀티플레이 | Bomb Survival | 1인 탈출 액션 / 최대 4인 난투 (2인 대전) |
 | 멀티플레이 | Safe Zone Scramble | 1인 AI / 2인 파티 액션 |
 | 멀티플레이 | Tile Fall Survival | 1인 AI / 2인 생존 |
 | 멀티플레이 | Glow Hockey | 1인 AI / 2인 대전 |
