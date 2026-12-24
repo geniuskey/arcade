@@ -2,13 +2,7 @@
 // follow the same start path as a rematch.
 (() => {
   const levels = ['쉬움', '보통', '어려움'];
-  const duo = { two: true, selector: '[data-level]', start: '#solo', modes: levels };
   const small = { selector: '[data-diff]', modes: levels };
-  const desktop = {
-    menu: '#start-screen',
-    selector: '.diff-btn',
-    start: '#start-screen .btn[onclick="startGame()"]',
-  };
   const games = {
     2048: {
       title: ['COSMIC', '2048'],
