@@ -1,426 +1,72 @@
 <!doctype html>
 <html lang="ko">
-
-<head>
-  <meta charset="utf-8" />
-  <link rel="icon" type="image/png" href="../assets/arcade-icon.png">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
-  <meta name="theme-color" content="#090916" />
-  <title>Skyline Spike — Cute Volleyball</title>
-  <style>
-    :root {
-      color-scheme: dark;
-      --ink: #f8f8ff;
-      --muted: #a8abc0;
-      --line: rgba(255,255,255,.14);
-      --lime: #d8ff4f;
-      --cyan: #38e7ff;
-      --pink: #ff5ca8;
-      --yellow: #ffd84d;
-    }
-
-    * { box-sizing: border-box; }
-    html, body { width: 100%; height: 100%; }
-    body {
-      margin: 0;
-      display: grid;
-      place-items: center;
-      overflow: hidden;
-      color: var(--ink);
-      background:
-        radial-gradient(circle at 18% 15%, rgba(56,231,255,.12), transparent 28%),
-        radial-gradient(circle at 84% 78%, rgba(255,92,168,.13), transparent 30%),
-        #080914;
-      font-family: "Segoe UI", Arial, sans-serif;
-      user-select: none;
-      touch-action: none;
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    button { font: inherit; color: inherit; }
-
-    #game-container {
-      position: relative;
-      width: min(960px, calc(100vw - 24px), calc((100vh - 24px) * 1.6));
-      aspect-ratio: 8 / 5;
-      overflow: hidden;
-      border: 1px solid rgba(255,255,255,.16);
-      border-radius: 26px;
-      background: #111326;
-      box-shadow: 0 35px 100px rgba(0,0,0,.5), inset 0 1px rgba(255,255,255,.08);
-    }
-
-    canvas { display: block; width: 100%; height: 100%; }
-
-    .top-button {
-      position: absolute;
-      z-index: 40;
-      top: 16px;
-      height: 38px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      border: 1px solid var(--line);
-      border-radius: 11px;
-      background: rgba(9,10,20,.62);
-      backdrop-filter: blur(12px);
-      color: #daddE8;
-      text-decoration: none;
-      font-size: 11px;
-      font-weight: 800;
-      cursor: pointer;
-      transition: border-color .2s, transform .2s;
-    }
-    .top-button:hover { border-color: rgba(216,255,79,.55); transform: translateY(-1px); }
-    .back { left: 16px; padding: 0 13px; gap: 7px; }
-    #sound { right: 16px; width: 38px; }
-
-    #hud {
-      position: absolute;
-      z-index: 20;
-      top: 14px;
-      left: 50%;
-      width: min(590px, calc(100% - 150px));
-      min-height: 62px;
-      display: grid;
-      grid-template-columns: 1fr 110px 1fr;
-      align-items: center;
-      overflow: hidden;
-      border: 1px solid var(--line);
-      border-radius: 16px;
-      background: rgba(8,9,19,.66);
-      backdrop-filter: blur(14px);
-      transform: translateX(-50%);
-      transition: opacity .25s, transform .25s;
-    }
-    #hud.hidden { opacity: 0; transform: translate(-50%,-10px); pointer-events: none; }
-    .team { height: 100%; padding: 8px 15px; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 12px; }
-    .team.right { direction: rtl; }
-    .team-name { display: block; color: #daddea; font-size: 9px; font-weight: 900; letter-spacing: .1em; text-transform: uppercase; }
-    .team-sub { display: block; margin-top: 3px; color: #777b92; font: 700 7px Consolas, monospace; letter-spacing: .08em; text-transform: uppercase; }
-    .score { font-size: 28px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
-    .team.left .score { color: var(--cyan); }
-    .team.right .score { color: var(--pink); }
-    .match-info { height: 100%; display: grid; place-items: center; align-content: center; border-right: 1px solid rgba(255,255,255,.08); border-left: 1px solid rgba(255,255,255,.08); text-align: center; }
-    #rally-label { color: var(--lime); font: 900 9px Consolas, monospace; letter-spacing: .1em; }
-    #touch-label { margin-top: 4px; color: #85899e; font: 700 7px Consolas, monospace; letter-spacing: .08em; text-transform: uppercase; }
-    .power-track { width: 72px; height: 3px; margin-top: 6px; overflow: hidden; border-radius: 99px; background: rgba(255,255,255,.09); }
-    .power-fill { height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg,var(--cyan),var(--lime)); box-shadow: 0 0 8px var(--lime); transition: width .2s; }
-    .team.right .power-fill { margin-left: auto; background: linear-gradient(90deg,var(--yellow),var(--pink)); }
-
-    #ui-layer { position: absolute; z-index: 30; inset: 0; display: grid; place-items: center; pointer-events: none; }
-    .menu {
-      width: min(440px, calc(100% - 36px));
-      padding: 28px;
-      display: none;
-      border: 1px solid rgba(255,255,255,.16);
-      border-radius: 23px;
-      background: linear-gradient(145deg,rgba(22,24,43,.94),rgba(8,9,19,.94));
-      box-shadow: 0 28px 80px rgba(0,0,0,.48), inset 0 1px rgba(255,255,255,.08);
-      backdrop-filter: blur(18px);
-      pointer-events: auto;
-      text-align: center;
-    }
-    .menu.active { display: block; animation: menu-in .34s cubic-bezier(.2,.8,.2,1); }
-    @keyframes menu-in { from { opacity: 0; transform: translateY(10px) scale(.97); } }
-    .kicker { margin-bottom: 10px; color: var(--lime); font: 900 9px Consolas, monospace; letter-spacing: .15em; text-transform: uppercase; }
-    h1, h2 { margin: 0; font-size: clamp(34px,5vw,52px); line-height: .94; letter-spacing: -.065em; }
-    h1 span, h2 span { color: transparent; -webkit-text-stroke: 1px rgba(255,255,255,.55); }
-    .menu-copy { max-width: 330px; margin: 15px auto 18px; color: var(--muted); font-size: 12px; line-height: 1.6; }
-    .difficulty { margin-bottom: 13px; padding: 4px; display: grid; grid-template-columns: repeat(3,1fr); gap: 4px; border: 1px solid rgba(255,255,255,.09); border-radius: 12px; background: rgba(255,255,255,.03); }
-    .difficulty button { height: 34px; border: 0; border-radius: 9px; color: #85899d; background: transparent; font-size: 9px; font-weight: 900; cursor: pointer; }
-    .difficulty button.active { color: #090a12; background: var(--lime); }
-    .mode-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
-    .primary-button { min-height: 51px; border: 0; border-radius: 13px; color: #090a12; background: var(--lime); box-shadow: 0 12px 30px rgba(216,255,79,.13); font-size: 11px; font-weight: 900; cursor: pointer; transition: transform .2s,box-shadow .2s; }
-    .primary-button.alt { color: var(--ink); border: 1px solid var(--line); background: rgba(255,255,255,.06); box-shadow: none; }
-    .primary-button:hover { transform: translateY(-2px); box-shadow: 0 16px 36px rgba(216,255,79,.2); }
-    .best-line { margin-top: 15px; color: #74788d; font: 700 8px Consolas, monospace; letter-spacing: .08em; text-transform: uppercase; }
-    .result-grid { margin: 19px 0; display: grid; grid-template-columns: repeat(3,1fr); gap: 7px; }
-    .result { padding: 11px 5px; border: 1px solid rgba(255,255,255,.08); border-radius: 11px; background: rgba(255,255,255,.025); }
-    .result span { display: block; margin-bottom: 4px; color: #73778b; font: 700 7px Consolas,monospace; text-transform: uppercase; }
-    .result strong { font-size: 17px; }
-
-    #callout {
-      position: absolute;
-      top: 24%;
-      left: 50%;
-      padding: 8px 14px;
-      color: var(--lime);
-      border: 1px solid rgba(216,255,79,.28);
-      border-radius: 9px;
-      background: rgba(8,9,18,.68);
-      backdrop-filter: blur(9px);
-      font: 900 9px Consolas,monospace;
-      letter-spacing: .14em;
-      text-transform: uppercase;
-      opacity: 0;
-      transform: translate(-50%,-8px);
-      transition: opacity .18s,transform .18s;
-    }
-    #callout.show { opacity: 1; transform: translate(-50%,0); }
-    #controls-hint { position: absolute; z-index: 25; right: 20px; bottom: 14px; left: 20px; display: flex; justify-content: space-between; color: rgba(255,255,255,.42); font: 700 7px Consolas,monospace; letter-spacing: .06em; text-transform: uppercase; pointer-events: none; transition: opacity .2s; }
-    #controls-hint.hidden { opacity: 0; }
-
-    @media (max-width: 650px) {
-      #game-container { width: min(calc(100vw - 10px),calc((100vh - 10px)*1.6)); border-radius: 15px; }
-      .top-button { top: 8px; height: 31px; border-radius: 9px; }
-      .back { left: 8px; width: 31px; padding: 0; font-size: 0; }
-      .back span { font-size: 15px; }
-      #sound { right: 8px; width: 31px; }
-      #hud { top: 7px; width: calc(100% - 88px); min-height: 36px; border-radius: 10px; }
-      .team { padding: 5px 7px; gap: 4px; }
-      .score { font-size: 16px; }
-      .team-name { font-size: 5px; }.team-sub,.power-track { display: none; }
-      #rally-label { font-size: 6px; } #touch-label { display: none; }
-      .match-info { border-color: rgba(255,255,255,.06); }
-      .menu { padding: 19px; border-radius: 16px; }
-      .menu-copy { margin: 10px auto 12px; font-size: 9px; }
-      .difficulty { margin-bottom: 8px; }
-      .difficulty button { height: 28px; }
-      .primary-button { min-height: 40px; font-size: 9px; }
-      .best-line { margin-top: 9px; font-size: 6px; }
-      #controls-hint { display: none; }
-    }
-  </style>
-  <script src="../arcade-storage.js"></script>
-  <link rel="stylesheet" href="../arcade-frame.css">
-  <link rel="stylesheet" href="../assets/arcade/play.css">
-  <script src="../assets/arcade/games.js" data-game="volleyball"></script>
-  <script src="../assets/arcade/play.js"></script>
-</head>
-
-<body>
-  <div id="game-container" data-arcade-frame="standard" style="--menu-art:url(../assets/thumbnails/volleyball.webp)">
-    <canvas id="game" width="960" height="600" aria-label="Cute Volleyball game"></canvas>
-    <a class="top-button back" href="../"><span>←</span> Arcade</a>
-    <button id="sound" class="top-button" type="button" aria-label="소리 끄기">♪</button>
-
-    <header id="hud" class="hidden" aria-label="경기 점수">
-      <div class="team left">
-        <div><span class="team-name">P1 · MINT</span><span id="p1-sub" class="team-sub">WASD + SPACE</span><div class="power-track"><div id="p1-power" class="power-fill"></div></div></div>
-        <strong id="p1-score" class="score">0</strong>
-      </div>
-      <div class="match-info"><span id="rally-label">RALLY 0</span><span id="touch-label">TOUCH 0 / 3</span></div>
-      <div class="team right">
-        <div><span id="p2-name" class="team-name">CPU · BERRY</span><span id="p2-sub" class="team-sub">NORMAL AI</span><div class="power-track"><div id="p2-power" class="power-fill"></div></div></div>
-        <strong id="p2-score" class="score">0</strong>
-      </div>
-    </header>
-
-    <div id="ui-layer">
-      <section id="main-menu" class="menu active">
-        <div class="kicker">Geniuskey sports transmission</div>
-        <h1>SKYLINE <span>SPIKE</span></h1>
-        <p class="menu-copy">세 번 안에 공을 넘기고, 파워를 채워 강력한 스파이크를 꽂으세요. 7점 선취, 듀스는 2점 차입니다.</p>
-        <div class="difficulty" aria-label="AI 난이도">
-          <button type="button" data-ai="easy">EASY</button>
-          <button class="active" type="button" data-ai="normal">NORMAL</button>
-          <button type="button" data-ai="hard">HARD</button>
-        </div>
-        <div class="mode-buttons">
-          <button id="solo" class="primary-button" type="button">1P vs AI</button>
-          <button id="versus" class="primary-button alt" type="button">2P LOCAL</button>
-        </div>
-        <div id="best-line" class="best-line">BEST RALLY · 0</div>
-      </section>
-
-      <section id="game-over" class="menu">
-        <div class="kicker">Match complete</div>
-        <h2 id="winner-text">MINT <span>WINS</span></h2>
-        <div class="result-grid">
-          <div class="result"><span>Score</span><strong id="final-score">7 : 0</strong></div>
-          <div class="result"><span>Best rally</span><strong id="final-rally">0</strong></div>
-          <div class="result"><span>Spikes</span><strong id="final-spikes">0</strong></div>
-        </div>
-        <div class="mode-buttons"><button id="rematch" class="primary-button" type="button">REMATCH</button><button id="to-menu" class="primary-button alt" type="button">MENU</button></div>
-      </section>
-
-      <section id="pause-menu" class="menu">
-        <div class="kicker">Timeout</div>
-        <h2>MATCH <span>PAUSED</span></h2>
-        <p class="menu-copy">호흡을 고르고 다시 코트로 돌아오세요.</p>
-        <button id="resume" class="primary-button" type="button">RESUME</button>
-      </section>
-
-      <div id="callout" role="status"></div>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>Cute Volleyball — 짝과 박자를 맞춰 여덟 해변을 도는 비치발리볼</title>
+    <meta name="description" content="받고, 올리고, 뛰어올라 때리세요. 짝과 박자를 맞춰 여덟 해변을 도는 2대2 비치발리볼." />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="ARCADE" />
+    <meta property="og:locale" content="ko_KR" />
+    <meta property="og:title" content="Cute Volleyball — 짝과 박자를 맞춰 여덟 해변을 도는 비치발리볼" />
+    <meta property="og:description" content="받고, 올리고, 뛰어올라 때리세요. 짝과 박자를 맞춰 여덟 해변을 도는 2대2 비치발리볼." />
+    <meta property="og:url" content="https://pages.euiyun.com/arcade/volleyball/" />
+    <meta property="og:image" content="https://pages.euiyun.com/arcade/volleyball/og.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="푸른 바다 앞 네트 위로 뛰어올라 공을 때리는 빨간 유니폼 선수" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/png" href="../assets/arcade-icon.png" />
+    <link rel="stylesheet" href="../assets/arcade/play.css" />
+    <link rel="stylesheet" href="game.css" />
+    <script src="../arcade-storage.js"></script>
+    <script src="../assets/arcade/games.js" data-game="volleyball"></script>
+    <script src="../assets/arcade/play.js"></script>
+    <script defer src="game.js"></script>
+    <script defer src="story.js"></script>
+    <script defer src="art.js"></script>
+    <script defer src="render.js"></script>
+    <script defer src="audio.js"></script>
+    <script defer src="ui.js"></script>
+  </head>
+  <body>
+    <div id="startScreen" class="active">
+      <button data-mode="easy"></button>
+      <button data-mode="normal" class="active"></button>
+      <button data-mode="hard"></button>
+      <button id="solo"></button>
+      <button id="versus"></button>
     </div>
-
-    <div id="controls-hint" class="hidden"><span>1P · A/D 이동 · W 점프 · SPACE 스파이크</span><span id="p2-hint">AI · NORMAL</span></div>
-  </div>
-
-  <script>
-    (() => {
-      const canvas = document.getElementById('game');
-      const ctx = canvas.getContext('2d');
-      const W = canvas.width, H = canvas.height;
-      const GROUND = 528, NET_X = W / 2, NET_TOP = 326, NET_W = 14;
-      const PLAYER_R = 43, BALL_R = 19;
-      const BALL_TIME_SCALE = .82, HUMAN_JUMP_VELOCITY = -14;
-      const keys = Object.create(null), pressed = new Set();
-      const ui = {
-        hud: document.getElementById('hud'), menu: document.getElementById('main-menu'), over: document.getElementById('game-over'), pause: document.getElementById('pause-menu'),
-        p1Score: document.getElementById('p1-score'), p2Score: document.getElementById('p2-score'), p1Power: document.getElementById('p1-power'), p2Power: document.getElementById('p2-power'),
-        p2Name: document.getElementById('p2-name'), p2Sub: document.getElementById('p2-sub'), p2Hint: document.getElementById('p2-hint'),
-        rally: document.getElementById('rally-label'), touch: document.getElementById('touch-label'), callout: document.getElementById('callout'), hint: document.getElementById('controls-hint'),
-        winner: document.getElementById('winner-text'), finalScore: document.getElementById('final-score'), finalRally: document.getElementById('final-rally'), finalSpikes: document.getElementById('final-spikes'),
-        best: document.getElementById('best-line'), sound: document.getElementById('sound')
-      };
-
-      const AI = {
-        easy: { speed: .64, reaction: 42, jumpY: 360, error: 42, label: 'EASY AI' },
-        normal: { speed: .86, reaction: 78, jumpY: 385, error: 18, label: 'NORMAL AI' },
-        hard: { speed: 1.04, reaction: 122, jumpY: 410, error: 5, label: 'HARD AI' }
-      };
-      let aiLevel = 'normal', mode = 1, state = 'menu', paused = false, muted = false, audio;
-      let scores = [0, 0], rally = 0, matchBestRally = 0, touches = 0, touchSide = 0, spikes = 0;
-      let particles = [], confetti = [], shake = 0, flash = 0, calloutTimer, serveTimer, lastTime = performance.now();
-
-      function readNumber(key) { try { return Number(ArcadeStorage.getItem(key) || 0); } catch { return 0; } }
-      function saveNumber(key, value) { try { ArcadeStorage.setItem(key, String(value)); } catch { /* optional persistence */ } }
-      function setMenu(target) { [ui.menu,ui.over,ui.pause].forEach(el=>el.classList.remove('active')); if(target) target.classList.add('active'); }
-      function setCallout(text, color = '#d8ff4f', duration = 850) { clearTimeout(calloutTimer); ui.callout.textContent=text; ui.callout.style.color=color; ui.callout.classList.add('show'); calloutTimer=setTimeout(()=>ui.callout.classList.remove('show'),duration); }
-
-      function tone(freq, duration=.05, type='sine', volume=.025) {
-        if(muted) return;
-        try { audio ||= new (AudioContext||webkitAudioContext)(); const o=audio.createOscillator(),g=audio.createGain(),now=audio.currentTime;o.type=type;o.frequency.setValueAtTime(freq,now);o.frequency.exponentialRampToValueAtTime(Math.max(50,freq*.75),now+duration);g.gain.setValueAtTime(volume,now);g.gain.exponentialRampToValueAtTime(.0001,now+duration);o.connect(g).connect(audio.destination);o.start(now);o.stop(now+duration); } catch { /* audio enhancement */ }
-      }
-
-      class Ball {
-        constructor(){ this.trail=[]; this.reset(1); }
-        reset(side){ this.x=side===1?235:725;this.y=210;this.vx=0;this.vy=0;this.rotation=0;this.hitCooldown=0;this.trail=[]; }
-        update(dt){
-          const step=dt*BALL_TIME_SCALE;
-          if(this.hitCooldown>0) this.hitCooldown-=dt;
-          this.trail.unshift({x:this.x,y:this.y}); if(this.trail.length>9)this.trail.pop();
-          this.vy += .39*step; this.x += this.vx*step; this.y += this.vy*step; this.rotation += this.vx*.022*step;
-          if(this.x-BALL_R<7){this.x=7+BALL_R;this.vx=Math.abs(this.vx)*.82;tone(170,.035,'triangle',.015)}
-          if(this.x+BALL_R>W-7){this.x=W-7-BALL_R;this.vx=-Math.abs(this.vx)*.82;tone(170,.035,'triangle',.015)}
-          const capDx=this.x-NET_X, capDy=this.y-NET_TOP;
-          if(capDx*capDx+capDy*capDy<(BALL_R+10)*(BALL_R+10) && this.y<NET_TOP+4){
-            const d=Math.max(1,Math.hypot(capDx,capDy)),nx=capDx/d,ny=capDy/d,s=Math.max(5.5,Math.hypot(this.vx,this.vy));this.x=NET_X+nx*(BALL_R+11);this.y=NET_TOP+ny*(BALL_R+11);this.vx=nx*s*.82;this.vy=ny*s*.82;burst(this.x,this.y,'#ffffff',8,3);tone(230,.04,'square',.02);
-          } else if(this.y+BALL_R>NET_TOP+4 && Math.abs(this.x-NET_X)<BALL_R+NET_W/2){
-            if(this.x<NET_X){this.x=NET_X-NET_W/2-BALL_R;this.vx=-Math.abs(this.vx)*.78}else{this.x=NET_X+NET_W/2+BALL_R;this.vx=Math.abs(this.vx)*.78} this.vy*=.92;tone(190,.04,'square',.018);
-          }
-          if(this.y+BALL_R>=GROUND){this.y=GROUND-BALL_R;awardPoint(this.x<NET_X?2:1)}
-        }
-      }
-
-      class Player {
-        constructor(id,x,color,accent){this.id=id;this.spawn=x;this.x=x;this.y=GROUND;this.vx=0;this.vy=0;this.color=color;this.accent=accent;this.grounded=true;this.spikeWindow=0;this.power=0;this.squash=0;this.aiClock=0;this.aiTarget=x;}
-        reset(){this.x=this.spawn;this.y=GROUND;this.vx=0;this.vy=0;this.grounded=true;this.spikeWindow=0;this.squash=0;}
-        human(left,right,jump,spike){
-          if(keys[left])this.vx-=.82;if(keys[right])this.vx+=.82;
-          if(pressed.has(jump)&&this.grounded){this.vy=HUMAN_JUMP_VELOCITY;this.grounded=false;this.squash=-.14;tone(250,.04,'sine',.018)}
-          if(pressed.has(spike))this.spikeWindow=12;
-        }
-        computer(dt){
-          const cfg=AI[aiLevel];this.aiClock-=dt;
-          if(this.aiClock<=0){this.aiClock=Math.max(4,16-cfg.reaction/10);const predicted=ball.x+ball.vx*Math.min(24,(GROUND-ball.y)/Math.max(1,ball.vy+4));this.aiTarget=Math.max(NET_X+PLAYER_R+22,Math.min(W-PLAYER_R-10,predicted+(Math.random()-.5)*cfg.error));}
-          if(this.x<this.aiTarget-9)this.vx+=.78*cfg.speed;else if(this.x>this.aiTarget+9)this.vx-=.78*cfg.speed;
-          const onSide=ball.x>NET_X, near=Math.abs(this.x-ball.x)<cfg.reaction;
-          if(onSide&&near&&ball.y<cfg.jumpY&&ball.vy>-.8&&this.grounded){this.vy=-12.05;this.grounded=false;}
-          if(!this.grounded&&onSide&&Math.abs(this.x-ball.x)<88&&Math.abs((this.y-PLAYER_R)-ball.y)<100)this.spikeWindow=10;
-        }
-        update(dt){
-          if(this.id===1)this.human('KeyA','KeyD','KeyW','Space');else if(mode===2)this.human('ArrowLeft','ArrowRight','ArrowUp','Enter');else this.computer(dt);
-          if(this.spikeWindow>0)this.spikeWindow-=dt;
-          this.vy+=.72*dt;this.x+=this.vx*dt;this.y+=this.vy*dt;this.vx*=Math.pow(.78,dt);this.squash*=Math.pow(.82,dt);
-          const min=this.id===1?PLAYER_R+10:NET_X+NET_W/2+PLAYER_R+8,max=this.id===1?NET_X-NET_W/2-PLAYER_R-8:W-PLAYER_R-10;this.x=Math.max(min,Math.min(max,this.x));
-          if(this.y>=GROUND){if(!this.grounded&&this.vy>2){this.squash=.16;burst(this.x,GROUND,'rgba(255,255,255,.45)',5,2)}this.y=GROUND;this.vy=0;this.grounded=true;}
-          this.collide();
-        }
-        collide(){
-          if(ball.hitCooldown>0||state!=='playing')return;const cx=this.x,cy=this.y-PLAYER_R,dx=ball.x-cx,dy=ball.y-cy,dist=Math.hypot(dx,dy),reach=PLAYER_R+BALL_R;
-          if(dist>=reach)return;const nx=dx/Math.max(1,dist),ny=dy/Math.max(1,dist),overlap=reach-dist;ball.x+=nx*(overlap+2);ball.y+=ny*(overlap+2);
-          const spike=this.spikeWindow>0;let speed=Math.max(7.1,Math.hypot(ball.vx,ball.vy)*1.035);if(spike){const superHit=this.power>=100;const strength=superHit?14.5:11.7;ball.vx=(this.id===1?1:-1)*strength+this.vx*.25;ball.vy=5.2;this.power=superHit?0:Math.max(0,this.power-18);this.spikeWindow=0;spikes++;shake=superHit?14:8;flash=superHit?.8:.4;burst(ball.x,ball.y,superHit?'#d8ff4f':this.accent,superHit?28:17,superHit?7:5);setCallout(superHit?'POWER SPIKE!':'SPIKE!',superHit?'#d8ff4f':this.accent,650);tone(superHit?110:145,.12,'sawtooth',superHit?.06:.04);}else{ball.vx=nx*speed+this.vx*.5;ball.vy=Math.min(-3.4,ny*speed+this.vy*.3);this.power=Math.min(100,this.power+16);this.squash=.12;burst(ball.x,ball.y,this.accent,8,3);tone(360+rally*8,.045,'triangle',.023);}
-          ball.hitCooldown=7;registerTouch(this.id,spike);updateHud();
-        }
-      }
-
-      const ball=new Ball();
-      const p1=new Player(1,220,'#34d9e9','#79f4ff');
-      const p2=new Player(2,740,'#ff5b9f','#ff96c6');
-
-      function registerTouch(side,isSpike){
-        if(touchSide===side)touches++;else{touchSide=side;touches=1}rally++;if(rally===6)ArcadePlay.award(1);matchBestRally=Math.max(matchBestRally,rally);const saved=readNumber('volleyball_best_rally');if(matchBestRally>saved)saveNumber('volleyball_best_rally',matchBestRally);
-        if(rally>0&&rally%6===0)setCallout(`RALLY ${rally}`,'#ffd84d',700);
-        if(touches>3){setCallout('FOUR TOUCHES','#ff8aa8',800);setTimeout(()=>awardPoint(side===1?2:1),80)}
-      }
-
-      function burst(x,y,color,count=12,power=4){for(let i=0;i<count;i++){const a=Math.random()*Math.PI*2,s=1+Math.random()*power;particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:1,size:1.5+Math.random()*3,color})}}
-      function addConfetti(){const colors=['#38e7ff','#ff5ca8','#d8ff4f','#ffd84d','#ffffff'];for(let i=0;i<90;i++)confetti.push({x:Math.random()*W,y:-20-Math.random()*160,vx:(Math.random()-.5)*3,vy:2+Math.random()*4,r:Math.random()*6,color:colors[i%colors.length],rot:Math.random()*6})}
-
-      function updateHud(){
-        ui.p1Score.textContent=scores[0];ui.p2Score.textContent=scores[1];ui.rally.textContent=`RALLY ${rally}`;ui.touch.textContent=`TOUCH ${touches} / 3`;ui.p1Power.style.width=`${p1.power}%`;ui.p2Power.style.width=`${p2.power}%`;
-      }
-      function isMatchWon(side){const s=scores[side-1],other=scores[side===1?1:0];return (s>=7&&s-other>=2)||s>=11;}
-      function awardPoint(side){
-        if(state!=='playing')return;state='point';scores[side-1]++;if(side===1)ArcadePlay.award(0);updateHud();shake=7;flash=.35;burst(ball.x,GROUND-10,side===1?'#38e7ff':'#ff5ca8',24,6);setCallout(`${side===1?'MINT':'BERRY'} POINT`,side===1?'#38e7ff':'#ff78b7',900);tone(side===1?520:440,.13,'square',.04);
-        clearTimeout(serveTimer);serveTimer=setTimeout(()=>{if(isMatchWon(side))finishMatch(side);else prepareServe(side)},1000);
-      }
-      function prepareServe(side){state='serve';rally=0;touches=0;touchSide=0;p1.reset();p2.reset();ball.reset(side);updateHud();setCallout(`${side===1?'MINT':'BERRY'} SERVE`,side===1?'#38e7ff':'#ff78b7',700);clearTimeout(serveTimer);serveTimer=setTimeout(()=>{ball.vx=side===1?3.2:-3.2;ball.vy=-3.8;state='playing';tone(310,.06,'sine',.025)},760)}
-      function startGame(nextMode){
-        clearTimeout(serveTimer);mode=nextMode;scores=[0,0];rally=0;matchBestRally=0;touches=0;touchSide=0;spikes=0;particles=[];confetti=[];paused=false;p1.power=0;p2.power=0;ui.p2Name.textContent=mode===1?'CPU · BERRY':'P2 · BERRY';ui.p2Sub.textContent=mode===1?AI[aiLevel].label:'ARROWS + ENTER';ui.p2Hint.textContent=mode===1?`AI · ${aiLevel.toUpperCase()}`:'2P · ←/→ 이동 · ↑ 점프 · ENTER 스파이크';ui.hud.classList.remove('hidden');ui.hint.classList.remove('hidden');setMenu(null);window.setVolleyballMobileControls?.(mode,true);prepareServe(1);
-      }
-      function finishMatch(side){if(side===1)ArcadePlay.award(2);state='gameover';addConfetti();const winner=side===1?'MINT':mode===1?'CPU BERRY':'BERRY';ui.winner.innerHTML=`${winner} <span>WINS</span>`;ui.finalScore.textContent=`${scores[0]} : ${scores[1]}`;ui.finalRally.textContent=matchBestRally;ui.finalSpikes.textContent=spikes;setMenu(ui.over);ui.hint.classList.add('hidden');saveNumber(side===1?'volleyball_mint_wins':'volleyball_berry_wins',readNumber(side===1?'volleyball_mint_wins':'volleyball_berry_wins')+1);tone(660,.25,'triangle',.04)}
-      function resetMenu(){clearTimeout(serveTimer);state='menu';paused=false;scores=[0,0];p1.reset();p2.reset();ball.reset(1);ui.hud.classList.add('hidden');ui.hint.classList.add('hidden');ui.best.textContent=`BEST RALLY · ${readNumber('volleyball_best_rally')}`;setMenu(ui.menu);window.setVolleyballMobileControls?.(mode,false)}
-      function togglePause(force){if(!['playing','serve'].includes(state)&&!paused)return;paused=typeof force==='boolean'?force:!paused;if(paused){setMenu(ui.pause)}else{setMenu(null);lastTime=performance.now()}}
-
-      function drawBackground(time){
-        const sky=ctx.createLinearGradient(0,0,0,GROUND);sky.addColorStop(0,'#222553');sky.addColorStop(.42,'#55306f');sky.addColorStop(.76,'#f07b91');sky.addColorStop(1,'#ffbd89');ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
-        ArcadePlay.scene(ctx,W,H,0.82);
-        const court=ctx.createLinearGradient(0,GROUND,0,H);court.addColorStop(0,'#da986b');court.addColorStop(1,'#683d51');ctx.fillStyle=court;ctx.fillRect(0,GROUND,W,H-GROUND);
-        ctx.fillStyle='rgba(56,231,255,.12)';ctx.fillRect(0,GROUND,W/2,H-GROUND);ctx.fillStyle='rgba(255,92,168,.11)';ctx.fillRect(W/2,GROUND,W/2,H-GROUND);
-        ctx.strokeStyle='rgba(255,255,255,.48)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(26,GROUND+2);ctx.lineTo(W-26,GROUND+2);ctx.moveTo(78,H-13);ctx.lineTo(W-78,H-13);ctx.stroke();
-        ctx.fillStyle='rgba(255,255,255,.16)';ctx.fillRect(0,GROUND-7,W,7);
-      }
-      function drawNet(){
-        ctx.fillStyle='#e9edff';ctx.shadowColor='#ffffff';ctx.shadowBlur=10;ctx.fillRect(NET_X-NET_W/2,NET_TOP,NET_W,GROUND-NET_TOP);ctx.shadowBlur=0;ctx.fillStyle='#59627f';ctx.fillRect(NET_X-5,NET_TOP+8,10,GROUND-NET_TOP-8);
-        ctx.strokeStyle='rgba(235,241,255,.52)';ctx.lineWidth=1;for(let y=NET_TOP+16;y<GROUND;y+=15){ctx.beginPath();ctx.moveTo(NET_X-22,y);ctx.lineTo(NET_X+22,y);ctx.stroke()}for(let x=NET_X-22;x<=NET_X+22;x+=11){ctx.beginPath();ctx.moveTo(x,NET_TOP+8);ctx.lineTo(x,GROUND);ctx.stroke()}
-        ctx.fillStyle='#fff';ctx.shadowColor='#fff';ctx.shadowBlur=8;ctx.beginPath();ctx.arc(NET_X,NET_TOP,10,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
-      }
-      function drawPlayer(p,time){
-        const jump=Math.max(0,(GROUND-p.y)/150),bob=p.grounded?Math.sin(time*.004+p.id)*2:0,sx=1+p.squash,sy=1-p.squash;
-        ctx.save();ctx.globalAlpha=.26;ctx.fillStyle='#050711';ctx.beginPath();ctx.ellipse(p.x,GROUND+3,42*(1-jump*.25),10*(1-jump*.25),0,0,Math.PI*2);ctx.fill();ctx.restore();
-        ctx.save();ctx.translate(p.x,p.y+bob);ctx.scale(sx,sy);const body=ctx.createRadialGradient(-15,-65,5,0,-38,72);body.addColorStop(0,'#fff');body.addColorStop(.12,p.accent);body.addColorStop(1,p.color);ctx.fillStyle=body;ctx.shadowColor=p.color;ctx.shadowBlur=16;ctx.beginPath();ctx.ellipse(0,-43,46,53,0,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
-        const faceDir=p.id===1?1:-1;ctx.fillStyle='rgba(15,18,36,.22)';ctx.fillRect(-43,-39,86,21);ctx.fillStyle='#fff';for(const ex of [-13,13]){ctx.beginPath();ctx.ellipse(ex+faceDir*5,-58,8,10,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#172035';ctx.beginPath();ctx.arc(ex+faceDir*7,-56,4,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff'}ctx.strokeStyle='#512541';ctx.lineWidth=3;ctx.beginPath();ctx.arc(faceDir*7,-41,8,.15,Math.PI-.15);ctx.stroke();ctx.fillStyle='rgba(255,155,180,.62)';ctx.beginPath();ctx.ellipse(faceDir*28,-43,8,5,0,0,Math.PI*2);ctx.fill();
-        ctx.fillStyle='rgba(8,12,30,.68)';ctx.beginPath();ctx.roundRect(-27,-25,54,23,8);ctx.fill();ctx.fillStyle='#fff';ctx.font='900 14px Segoe UI';ctx.textAlign='center';ctx.fillText(String(p.id),0,-8);
-        const armY=p.spikeWindow>0?-83:-34;ctx.fillStyle=p.accent;ctx.beginPath();ctx.arc(faceDir*45,armY,12,0,Math.PI*2);ctx.fill();ctx.restore();
-      }
-      function drawBall(){
-        ball.trail.forEach((t,i)=>{ctx.globalAlpha=(1-i/ball.trail.length)*.16;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(t.x,t.y,BALL_R*(1-i/ball.trail.length)*.75,0,Math.PI*2);ctx.fill()});ctx.globalAlpha=1;
-        ctx.save();ctx.translate(ball.x,ball.y);ctx.rotate(ball.rotation);ctx.shadowColor='#ffffff';ctx.shadowBlur=14;ctx.fillStyle='#f8fbff';ctx.beginPath();ctx.arc(0,0,BALL_R,0,Math.PI*2);ctx.fill();ctx.clip();ctx.fillStyle='#ffd84d';ctx.beginPath();ctx.moveTo(-22,-15);ctx.quadraticCurveTo(0,-3,22,-10);ctx.lineTo(22,3);ctx.quadraticCurveTo(0,-7,-22,4);ctx.fill();ctx.fillStyle='#ff5ca8';ctx.beginPath();ctx.moveTo(-8,-22);ctx.quadraticCurveTo(-1,0,-12,22);ctx.lineTo(1,22);ctx.quadraticCurveTo(10,0,6,-22);ctx.fill();ctx.restore();
-      }
-      function drawEffects(dt){
-        particles.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=.08*dt;p.life-=.028*dt;const life=Math.max(0,p.life);ctx.globalAlpha=life;ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.size*life,0,Math.PI*2);ctx.fill()});particles=particles.filter(p=>p.life>0);
-        confetti.forEach(c=>{c.x+=c.vx*dt;c.y+=c.vy*dt;c.rot+=.1*dt;ctx.globalAlpha=Math.max(0,1-c.y/(H+100));ctx.fillStyle=c.color;ctx.save();ctx.translate(c.x,c.y);ctx.rotate(c.rot);ctx.fillRect(-c.r,-2,c.r*2,4);ctx.restore()});confetti=confetti.filter(c=>c.y<H+80);ctx.globalAlpha=1;
-      }
-      function draw(time,dt){ctx.clearRect(0,0,W,H);ctx.save();if(shake>.2)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);drawBackground(time);drawNet();drawEffects(dt);drawPlayer(p1,time);drawPlayer(p2,time);drawBall();ctx.restore();if(flash>.01){ctx.fillStyle=`rgba(255,255,255,${flash*.22})`;ctx.fillRect(0,0,W,H)}shake*=.86;flash*=.86;}
-
-      function loop(time){const dt=Math.min(2.2,Math.max(.2,(time-lastTime)/16.667));lastTime=time;if(!paused&&state==='playing'){p1.update(dt);p2.update(dt);ball.update(dt)}else if(!paused&&state==='serve'){p1.update(dt);p2.update(dt)}draw(time,dt);pressed.clear();requestAnimationFrame(loop)}
-
-      addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','ArrowUp','Space','Enter'].includes(e.code))e.preventDefault();if(!keys[e.code]&&!e.repeat)pressed.add(e.code);keys[e.code]=true;if(['KeyP','Escape'].includes(e.code)){e.preventDefault();togglePause()}});
-      addEventListener('keyup',e=>keys[e.code]=false);
-      document.querySelectorAll('[data-ai]').forEach(button=>button.addEventListener('click',()=>{aiLevel=button.dataset.ai;document.querySelectorAll('[data-ai]').forEach(item=>item.classList.toggle('active',item===button));tone(320,.035)}));
-      document.getElementById('solo').addEventListener('click',()=>startGame(1));document.getElementById('versus').addEventListener('click',()=>startGame(2));document.getElementById('rematch').addEventListener('click',()=>startGame(mode));document.getElementById('to-menu').addEventListener('click',resetMenu);document.getElementById('resume').addEventListener('click',()=>togglePause(false));
-      ui.sound.addEventListener('click',()=>{muted=!muted;ui.sound.textContent=muted?'×':'♪';ui.sound.setAttribute('aria-label',muted?'소리 켜기':'소리 끄기');if(!muted)tone(420,.05)});
-      document.addEventListener('visibilitychange',()=>{if(document.hidden&&['playing','serve'].includes(state)&&!paused)togglePause(true)});
-      ui.best.textContent=`BEST RALLY · ${readNumber('volleyball_best_rally')}`;updateHud();requestAnimationFrame(loop);
-      window.startVolleyball=startGame;window.resetVolleyball=resetMenu;
-    })();
-  </script>
-  <script src="../mobile-arcade.js"></script>
-  <script>
-    (() => {
-      const p1Pad=MobileArcade.dpad({up:'w',left:'a',right:'d'},{side:'left',tag:'P1'});
-      const p1Act=MobileArcade.actions([{label:'SPIKE',key:'space'}],{side:'left',abovePad:true});
-      const p2Pad=MobileArcade.dpad({up:'up',left:'left',right:'right'},{side:'right',tag:'P2'});
-      const p2Act=MobileArcade.actions([{label:'SPIKE',key:'enter'}],{side:'right',abovePad:true});
-      const tags=[...document.querySelectorAll('.ma-tag')];
-      window.setVolleyballMobileControls=(mode,active)=>{p1Pad.style.display=active?'':'none';p1Act.style.display=active?'':'none';p2Pad.style.display=active&&mode===2?'':'none';p2Act.style.display=active&&mode===2?'':'none';if(tags[0])tags[0].style.display=active?'':'none';if(tags[1])tags[1].style.display=active&&mode===2?'':'none';};
-      window.setVolleyballMobileControls(1,false);
-    })();
-  </script>
-</body>
-
+    <main id="stage">
+      <canvas id="view" aria-label="바닷가 배구 코트"></canvas>
+      <div id="words" aria-hidden="true"></div>
+      <div id="hud">
+        <div id="score">
+          <div class="side"><b></b><small></small><p></p></div>
+          <div id="points"><b></b><span></span><b></b></div>
+          <div class="side"><b></b><small></small><p></p></div>
+        </div>
+        <button id="pause" aria-label="일시 정지">II</button>
+        <div id="ribbon" hidden></div>
+        <div id="hint" hidden></div>
+        <div id="toast" role="status" hidden></div>
+        <div id="banner" role="status" hidden><small></small><b></b></div>
+      </div>
+      <div id="touch" aria-hidden="true"></div>
+      <section id="card" role="dialog" aria-modal="true" aria-labelledby="title" hidden>
+        <div id="sheet">
+          <canvas id="face" width="112" height="84" aria-hidden="true"></canvas>
+          <div id="tag"></div>
+          <h2 id="title"></h2>
+          <div id="text"></div>
+          <div id="row">
+            <button id="ok"></button>
+            <div id="more"></div>
+          </div>
+        </div>
+        <p class="credit">© 2026 <a href="https://euiyun.com" target="_blank" rel="noopener">Euiyun Lab</a></p>
+      </section>
+    </main>
+  </body>
 </html>

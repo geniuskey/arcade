@@ -47,7 +47,7 @@ python -m http.server 8765
 | 어드벤처·생존 | Prison Life | 1인칭 잠입 어드벤처 |
 | 어드벤처·생존 | Defend the Island | 1인 물때 타워 디펜스 |
 | 어드벤처·생존 | Save the Island | 1인 해전 액션 어드벤처 |
-| 멀티플레이 | Cute Volleyball | 1인 AI / 2인 대전 |
+| 멀티플레이 | Cute Volleyball | 1인 해변 대회 / 2인 대전·협동 |
 | 멀티플레이 | Bomb Survival | 1인 탈출 액션 / 최대 4인 난투 (2인 대전) |
 | 멀티플레이 | Safe Zone Scramble | 1인 AI / 2인 파티 액션 |
 | 멀티플레이 | Tile Fall Survival | 1인 AI / 2인 생존 |
