@@ -1,925 +1,316 @@
-<!doctype html>
-<html lang="en">
-
+<!DOCTYPE html>
+<html lang="ko">
 <head>
-  <meta charset="utf-8" />
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>ARCADE · 바로 하는 브라우저 게임 22개</title>
+  <meta name="description" content="설치 없이 바로 하는 브라우저 게임 22개가 모인 밤의 오락실. 층마다 장르가 다르고, 별을 모으면 옥상 간판에 불이 들어옵니다.">
+  <meta name="author" content="Euiyun Lab">
+  <meta name="theme-color" content="#050a24">
+  <link rel="canonical" href="https://pages.euiyun.com/arcade/">
   <link rel="icon" type="image/png" href="assets/arcade-icon.png">
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="theme-color" content="#07080f" />
-  <title>ARCADE — Play the Universe</title>
-  <meta name="description" content="Tiny worlds. Big energy. Pick a lane, chase a high score, or hand a keyboard to a friend — every game launches instantly." />
-  <meta name="author" content="Euiyun Lab" />
-  <meta property="og:type" content="website" />
-  <meta property="og:site_name" content="ARCADE" />
-  <meta property="og:title" content="ARCADE — Play the Universe" />
-  <meta property="og:description" content="Tiny worlds. Big energy. Pick a lane, chase a high score, or hand a keyboard to a friend — every game launches instantly." />
-  <meta property="og:url" content="https://geniuskey.github.io/arcade/" />
-  <style>
-    :root {
-      color-scheme: dark;
-      --ink: #f5f7ff;
-      --muted: #8d91a7;
-      --line: rgba(255, 255, 255, .11);
-      --panel: rgba(14, 15, 26, .78);
-      --lime: #d7ff4f;
-      --violet: #8b5cf6;
-      --cyan: #3de1ff;
-    }
-
-    * { box-sizing: border-box; }
-    html { scroll-behavior: smooth; }
-    body {
-      margin: 0;
-      min-width: 320px;
-      min-height: 100vh;
-      overflow-x: hidden;
-      color: var(--ink);
-      background: #07080f;
-      font-family: Manrope, system-ui, sans-serif;
-    }
-
-    button, input { font: inherit; }
-    button, a { -webkit-tap-highlight-color: transparent; }
-    button { color: inherit; }
-    ::selection { color: #080910; background: var(--lime); }
-
-    #space {
-      position: fixed;
-      inset: 0;
-      z-index: -2;
-      width: 100%;
-      height: 100%;
-    }
-
-    .aurora {
-      position: fixed;
-      inset: 0;
-      z-index: -3;
-      background:
-        radial-gradient(circle at 78% 10%, rgba(91, 52, 205, .18), transparent 34%),
-        radial-gradient(circle at 12% 42%, rgba(0, 190, 210, .10), transparent 28%),
-        linear-gradient(180deg, #090a13, #06070d 70%);
-    }
-
-    .aurora::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      opacity: .12;
-      pointer-events: none;
-      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 160 160' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.22'/%3E%3C/svg%3E");
-    }
-
-    .shell { width: min(1240px, calc(100% - 40px)); margin: 0 auto; }
-
-    .topbar {
-      position: sticky;
-      top: 0;
-      z-index: 20;
-      border-bottom: 1px solid var(--line);
-      background: rgba(7, 8, 15, .72);
-      backdrop-filter: blur(18px) saturate(1.3);
-    }
-
-    .nav {
-      min-height: 70px;
-      display: flex;
-      align-items: center;
-      gap: 22px;
-    }
-
-    .brand {
-      display: inline-flex;
-      align-items: center;
-      gap: 11px;
-      color: var(--ink);
-      text-decoration: none;
-      font-weight: 800;
-      letter-spacing: -.04em;
-    }
-
-    .brand-mark {
-      width: 34px;
-      height: 34px;
-      display: grid;
-      place-items: center;
-      color: #080910;
-      background: var(--lime);
-      border-radius: 10px;
-      box-shadow: 0 0 28px rgba(215, 255, 79, .18);
-      transform: rotate(-4deg);
-    }
-
-    .nav-status {
-      margin-right: auto;
-      color: var(--muted);
-      font: 500 11px/1 DM Mono, monospace;
-      letter-spacing: .09em;
-      text-transform: uppercase;
-    }
-
-    .nav-status::before {
-      content: "";
-      display: inline-block;
-      width: 6px;
-      height: 6px;
-      margin-right: 8px;
-      border-radius: 50%;
-      background: var(--lime);
-      box-shadow: 0 0 10px var(--lime);
-    }
-
-    .nav-button, .primary, .ghost, .filter, .favorite {
-      border: 0;
-      cursor: pointer;
-    }
-
-    .nav-button {
-      padding: 10px 15px;
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      background: rgba(255, 255, 255, .05);
-      font-size: 12px;
-      font-weight: 700;
-      transition: border-color .2s, background .2s, transform .2s;
-    }
-
-    .nav-button:hover { border-color: rgba(215, 255, 79, .5); background: rgba(215, 255, 79, .08); transform: translateY(-1px); }
-
-    main { padding: 54px 0 80px; }
-
-    .hero {
-      display: grid;
-      grid-template-columns: 1.02fr .98fr;
-      gap: 30px;
-      align-items: stretch;
-      margin-bottom: 58px;
-    }
-
-    .hero-copy { padding: 36px 0 22px; }
-
-    .kicker, .section-kicker, .eyebrow, .card-meta, .quest-label, .stat-label {
-      font-family: DM Mono, monospace;
-      text-transform: uppercase;
-      letter-spacing: .12em;
-    }
-
-    .kicker {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      margin: 0 0 20px;
-      color: var(--lime);
-      font-size: 11px;
-    }
-
-    .kicker::before { content: ""; width: 30px; height: 1px; background: currentColor; }
-
-    h1 {
-      margin: 0;
-      max-width: 660px;
-      font-size: clamp(58px, 7.1vw, 104px);
-      line-height: .88;
-      letter-spacing: -.075em;
-      text-wrap: balance;
-    }
-
-    h1 span {
-      display: block;
-      color: transparent;
-      -webkit-text-stroke: 1px rgba(245, 247, 255, .55);
-      font-weight: 600;
-    }
-
-    .lede {
-      max-width: 540px;
-      margin: 28px 0 26px;
-      color: #afb2c3;
-      font-size: 16px;
-      line-height: 1.72;
-    }
-
-    .hero-actions { display: flex; flex-wrap: wrap; gap: 10px; }
-    .primary, .ghost {
-      min-height: 50px;
-      padding: 0 20px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 12px;
-      border-radius: 14px;
-      text-decoration: none;
-      font-size: 13px;
-      font-weight: 800;
-      transition: transform .2s, box-shadow .2s, border-color .2s;
-    }
-
-    .primary { color: #080910; background: var(--lime); box-shadow: 0 12px 34px rgba(215, 255, 79, .12); }
-    .primary:hover { transform: translateY(-2px); box-shadow: 0 16px 40px rgba(215, 255, 79, .22); }
-    .ghost { color: var(--ink); border: 1px solid var(--line); background: rgba(255, 255, 255, .035); }
-    .ghost:hover { transform: translateY(-2px); border-color: rgba(255, 255, 255, .28); }
-    .arrow { font-size: 17px; transition: transform .2s; }
-    .primary:hover .arrow, .ghost:hover .arrow { transform: translateX(4px); }
-
-    .quest {
-      max-width: 540px;
-      margin-top: 28px;
-      padding: 14px 16px;
-      display: grid;
-      grid-template-columns: auto 1fr auto;
-      align-items: center;
-      gap: 13px;
-      border: 1px solid var(--line);
-      border-radius: 14px;
-      background: rgba(255, 255, 255, .025);
-    }
-
-    .quest-icon { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 9px; color: var(--lime); background: rgba(215, 255, 79, .1); }
-    .quest-label { margin-bottom: 7px; color: #c7cad7; font-size: 9px; }
-    .quest-track { height: 4px; overflow: hidden; border-radius: 99px; background: rgba(255, 255, 255, .08); }
-    .quest-fill { height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, var(--lime), var(--cyan)); transition: width .5s ease; }
-    .quest-count { color: var(--muted); font: 500 11px DM Mono, monospace; }
-    .collection { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; margin: 12px 0 20px; color: var(--muted); font-size: 13px; }
-    .collection strong { color: #ffcf60; }
-    .earned { position: absolute; bottom: 10px; left: 10px; z-index: 2; padding: 4px 8px; background: #080d22dc; color: #ffcf60; border-radius: 6px; letter-spacing: 2px; font-size: 14px; }
-
-    .featured {
-      position: relative;
-      min-height: 470px;
-      overflow: hidden;
-      border: 1px solid rgba(255, 255, 255, .14);
-      border-radius: 28px;
-      background:
-        linear-gradient(180deg, rgba(7, 8, 15, .02) 20%, rgba(7, 8, 15, .28) 58%, rgba(7, 8, 15, .82) 100%),
-        url("assets/thumbnails/run.webp") center / cover no-repeat;
-      box-shadow: 0 30px 100px rgba(0, 0, 0, .35);
-      isolation: isolate;
-    }
-
-    .featured::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      z-index: 0;
-      opacity: .5;
-      background:
-        radial-gradient(circle at 22% 25%, rgba(61, 225, 255, .24), transparent 26%),
-        radial-gradient(circle at 82% 30%, rgba(139, 92, 246, .24), transparent 28%);
-      pointer-events: none;
-    }
-
-    .featured-copy {
-      position: absolute;
-      z-index: 3;
-      right: 26px;
-      bottom: 25px;
-      left: 26px;
-      padding: 23px;
-      border: 1px solid rgba(255, 255, 255, .13);
-      border-radius: 20px;
-      background: rgba(8, 9, 16, .72);
-      backdrop-filter: blur(14px);
-    }
-
-    .eyebrow { margin-bottom: 9px; color: var(--lime); font-size: 9px; }
-    .featured h2 { margin: 0 0 6px; font-size: 28px; letter-spacing: -.04em; }
-    .featured p { margin: 0 0 17px; color: var(--muted); font-size: 13px; }
-    .featured-row { display: flex; align-items: center; gap: 9px; }
-    .tag { padding: 6px 9px; border-radius: 8px; color: #bec1cf; background: rgba(255, 255, 255, .07); font: 500 9px DM Mono, monospace; text-transform: uppercase; }
-    .featured-play { margin-left: auto; padding: 10px 14px; color: #080910; background: var(--lime); border-radius: 10px; text-decoration: none; font-size: 11px; font-weight: 800; }
-
-    .spacecraft { display: none; position: absolute; top: 24%; left: 20%; width: 180px; height: 90px; filter: drop-shadow(0 0 25px rgba(61, 225, 255, .48)); transform: rotate(-8deg); }
-    .ship-body { position: absolute; top: 24px; left: 35px; width: 110px; height: 44px; clip-path: polygon(0 20%, 65% 0, 100% 50%, 65% 100%, 0 80%, 22% 50%); background: linear-gradient(135deg, #f3f7ff, #65708b 48%, #262b3b 50%); }
-    .ship-window { position: absolute; top: 33px; left: 91px; width: 27px; height: 21px; border-radius: 50% 80% 55% 50%; background: #3de1ff; box-shadow: inset 0 0 9px #fff, 0 0 15px #3de1ff; }
-    .ship-wing { position: absolute; left: 51px; width: 74px; height: 35px; background: #555f7b; }
-    .ship-wing.top { top: 3px; clip-path: polygon(15% 100%, 70% 0, 100% 16%, 70% 100%); }
-    .ship-wing.bottom { top: 58px; clip-path: polygon(15% 0, 70% 100%, 100% 84%, 70% 0); }
-    .ship-flame { position: absolute; top: 37px; left: -28px; width: 70px; height: 19px; border-radius: 100% 0 0 100%; background: linear-gradient(90deg, transparent, #865cff 40%, #fff); filter: blur(2px); animation: thrust .18s ease-in-out infinite alternate; }
-
-    .asteroid { display: none; position: absolute; border: 1px solid rgba(255, 255, 255, .14); border-radius: 41% 59% 52% 48%; background: linear-gradient(135deg, #3e4051, #151620); box-shadow: inset -8px -10px 13px rgba(0, 0, 0, .35); }
-    .asteroid.a { top: 11%; right: 12%; width: 54px; height: 49px; animation: drift 8s ease-in-out infinite; }
-    .asteroid.b { top: 47%; right: 18%; width: 27px; height: 29px; animation: drift 6s ease-in-out -2s infinite reverse; }
-    .asteroid.c { top: 54%; left: 8%; width: 20px; height: 18px; animation: drift 5s ease-in-out -1s infinite; }
-
-    @keyframes thrust { to { transform: scaleX(.75); opacity: .72; } }
-    @keyframes drift { 50% { transform: translate(10px, 15px) rotate(25deg); } }
-
-    .section-head { display: flex; align-items: end; justify-content: space-between; gap: 20px; margin-bottom: 21px; }
-    .section-kicker { margin: 0 0 8px; color: var(--lime); font-size: 9px; }
-    .section-head h2 { margin: 0; font-size: clamp(27px, 4vw, 42px); letter-spacing: -.055em; }
-    .catalog-count { color: var(--muted); font: 500 10px DM Mono, monospace; text-transform: uppercase; }
-
-    .recent-section { display: none; margin-bottom: 52px; }
-    .recent-section.visible { display: block; }
-    .recent-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
-    .recent-item {
-      padding: 14px;
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      color: var(--ink);
-      border: 1px solid var(--line);
-      border-radius: 14px;
-      background: rgba(255, 255, 255, .025);
-      text-decoration: none;
-      transition: background .2s, transform .2s;
-    }
-    .recent-item:hover { background: rgba(255, 255, 255, .06); transform: translateY(-2px); }
-    .recent-glyph { width: 36px; height: 36px; display: grid; place-items: center; flex: 0 0 auto; color: var(--rc); border-radius: 10px; background: color-mix(in srgb, var(--rc) 13%, transparent); font-weight: 800; }
-    .recent-thumb { width: 72px; aspect-ratio: 16 / 9; flex: 0 0 auto; object-fit: cover; border-radius: 9px; box-shadow: 0 8px 20px rgba(0,0,0,.28); }
-    .recent-name { font-size: 12px; font-weight: 700; }
-    .recent-time { margin-top: 2px; color: var(--muted); font: 400 9px DM Mono, monospace; }
-
-    .tools { display: flex; align-items: center; gap: 10px; margin-bottom: 24px; }
-    .search-wrap { position: relative; min-width: 220px; flex: 1; }
-    .search-wrap::before { content: "⌕"; position: absolute; top: 50%; left: 15px; color: var(--muted); font-size: 20px; transform: translateY(-52%); }
-    #search {
-      width: 100%;
-      height: 48px;
-      padding: 0 16px 0 43px;
-      color: var(--ink);
-      outline: none;
-      border: 1px solid var(--line);
-      border-radius: 13px;
-      background: rgba(255, 255, 255, .035);
-      transition: border-color .2s, background .2s;
-    }
-    #search::placeholder { color: #6f7283; }
-    #search:focus { border-color: rgba(215, 255, 79, .55); background: rgba(255, 255, 255, .055); }
-    .filters { display: flex; gap: 7px; overflow-x: auto; scrollbar-width: none; }
-    .filters::-webkit-scrollbar { display: none; }
-    .filter { height: 42px; padding: 0 14px; white-space: nowrap; border: 1px solid var(--line); border-radius: 12px; background: rgba(255, 255, 255, .025); color: #9ca0b3; font-size: 11px; font-weight: 700; }
-    .filter:hover { color: var(--ink); }
-    .filter.active { color: #090a10; border-color: var(--lime); background: var(--lime); }
-
-    .game-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; }
-    .game-card {
-      --c1: #8b5cf6;
-      --c2: #3de1ff;
-      position: relative;
-      min-width: 0;
-      overflow: hidden;
-      border: 1px solid var(--line);
-      border-radius: 19px;
-      background: rgba(14, 15, 26, .76);
-      box-shadow: 0 15px 35px rgba(0, 0, 0, .13);
-      transition: transform .32s cubic-bezier(.2, .8, .2, 1), border-color .25s, box-shadow .25s;
-    }
-    .game-card.hidden { display: none; }
-    .game-card:hover { transform: translateY(-7px); border-color: color-mix(in srgb, var(--c1) 50%, white 14%); box-shadow: 0 24px 55px rgba(0, 0, 0, .35); }
-    .card-link { display: block; color: inherit; text-decoration: none; }
-    .cover {
-      position: relative;
-      height: auto;
-      aspect-ratio: 16 / 9;
-      overflow: hidden;
-      background: var(--thumb) center / 100% 100% no-repeat, linear-gradient(145deg, #161827, #090a12);
-      transition: background-size .45s cubic-bezier(.2, .8, .2, 1), filter .3s ease;
-    }
-    .game-card:hover .cover { background-size: 106% 106%, auto; filter: saturate(1.08) contrast(1.03); }
-    .cover::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      z-index: 1;
-      background: linear-gradient(180deg, transparent 52%, rgba(7, 8, 15, .38) 100%);
-      pointer-events: none;
-    }
-    .cover::after { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(135deg, color-mix(in srgb, var(--c1) 13%, transparent), transparent 42%); box-shadow: inset 0 0 0 1px rgba(255,255,255,.035); pointer-events: none; }
-    .game-glyph {
-      position: absolute;
-      z-index: 2;
-      top: 50%;
-      left: 50%;
-      min-width: 67px;
-      height: 67px;
-      padding: 0 10px;
-      display: none;
-      place-items: center;
-      color: #fff;
-      border: 1px solid rgba(255,255,255,.4);
-      border-radius: 20px;
-      background: linear-gradient(145deg, color-mix(in srgb, var(--c1) 85%, #181a2a), color-mix(in srgb, var(--c2) 62%, #10111d));
-      box-shadow: inset 0 1px rgba(255,255,255,.26), 0 18px 32px rgba(0,0,0,.38), 0 0 28px color-mix(in srgb, var(--c1) 28%, transparent);
-      font: 800 25px/1 Manrope, sans-serif;
-      letter-spacing: -.08em;
-      transform: translate(-50%, -50%) rotate(-5deg);
-      transition: transform .35s cubic-bezier(.2,.8,.2,1);
-    }
-    .game-card:hover .game-glyph { transform: translate(-50%, -55%) rotate(0deg) scale(1.08); }
-    .orbit-dot { display: none; position: absolute; z-index: 1; width: 7px; height: 7px; border-radius: 50%; background: var(--c2); box-shadow: 0 0 13px var(--c2); }
-    .orbit-dot.one { top: 20%; left: 18%; }
-    .orbit-dot.two { right: 14%; bottom: 16%; width: 4px; height: 4px; }
-
-    .game-card[data-id="mine-escape"] { --thumb: url("assets/thumbnails/mine-escape.webp"); }
-    .game-card[data-id="othello"] { --thumb: url("assets/thumbnails/othello.webp"); }
-    .game-card[data-id="city-race"] { --thumb: url("assets/thumbnails/city-race.webp"); }
-    .game-card[data-id="2048"] { --thumb: url("assets/thumbnails/2048.webp"); }
-    .game-card[data-id="run"] { --thumb: url("assets/thumbnails/run.webp"); }
-    .game-card[data-id="tetris"] { --thumb: url("assets/thumbnails/tetris.webp"); }
-    .game-card[data-id="eater"] { --thumb: url("assets/thumbnails/eater.webp"); }
-    .game-card[data-id="defense"] { --thumb: url("assets/thumbnails/defense.webp"); }
-    .game-card[data-id="jump"] { --thumb: url("assets/thumbnails/jump.webp"); }
-    .game-card[data-id="snake"] { --thumb: url("assets/thumbnails/snake.webp"); }
-    .game-card[data-id="stairs"] { --thumb: url("assets/thumbnails/stairs.webp"); }
-    .game-card[data-id="offload"] { --thumb: url("assets/thumbnails/offload.webp"); }
-    .game-card[data-id="rio-horror-school"] { --thumb: url("assets/thumbnails/rio-horror-school.webp"); }
-    .game-card[data-id="tank-survival"] { --thumb: url("assets/thumbnails/tank-survival.webp"); }
-    .game-card[data-id="defend-the-island"] { --thumb: url("assets/thumbnails/defend-the-island.webp"); }
-    .game-card[data-id="prison-life"] { --thumb: url("assets/thumbnails/prison-life.webp"); }
-    .game-card[data-id="save-the-island"] { --thumb: url("assets/thumbnails/save-the-island.webp"); }
-    .game-card[data-id="volleyball"] { --thumb: url("assets/thumbnails/volleyball.webp"); }
-    .game-card[data-id="bomb-survival"] { --thumb: url("assets/thumbnails/bomb-survival.webp"); }
-    .game-card[data-id="safe-zone"] { --thumb: url("assets/thumbnails/safe-zone.webp"); }
-    .game-card[data-id="tile-fall"] { --thumb: url("assets/thumbnails/tile-fall.webp"); }
-    .game-card[data-id="glow-hockey"] { --thumb: url("assets/thumbnails/glow-hockey.webp"); }
-    .card-body { position: relative; min-height: 142px; padding: 16px 16px 15px; }
-    .favorite { position: absolute; top: 12px; right: 12px; width: 31px; height: 31px; display: grid; place-items: center; z-index: 4; color: #777b8d; border: 1px solid var(--line); border-radius: 9px; background: rgba(7,8,15,.55); backdrop-filter: blur(8px); font-size: 16px; transition: color .2s, border-color .2s, transform .2s; }
-    .favorite:hover { color: var(--lime); transform: scale(1.08); }
-    .favorite.active { color: var(--lime); border-color: rgba(215,255,79,.42); }
-    .card-meta { padding-right: 30px; margin-bottom: 7px; color: var(--c2); font-size: 8px; }
-    .game-card h3 { margin: 0 0 7px; font-size: 17px; line-height: 1.25; letter-spacing: -.035em; }
-    .game-card p { min-height: 34px; margin: 0; color: var(--muted); font-size: 11px; line-height: 1.52; }
-    .card-foot { margin-top: 14px; padding-top: 11px; display: flex; align-items: center; justify-content: space-between; border-top: 1px solid rgba(255,255,255,.07); color: #b8bbc9; font: 500 9px DM Mono, monospace; text-transform: uppercase; }
-    .play-arrow { color: var(--lime); font-size: 15px; transition: transform .2s; }
-    .game-card:hover .play-arrow { transform: translateX(4px); }
-
-    .empty { display: none; padding: 60px 20px; color: var(--muted); border: 1px dashed var(--line); border-radius: 18px; text-align: center; }
-    .empty.visible { display: block; }
-    .empty p { margin: 0 0 16px; }
-    .empty .ghost { min-height: 40px; }
-    [data-random]:disabled { opacity: .48; cursor: default; }
-    #catalog { scroll-margin-top: 85px; }
-    :focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; }
-
-    footer { margin-top: 64px; padding-top: 20px; display: flex; justify-content: space-between; gap: 20px; color: #6e7181; border-top: 1px solid var(--line); font: 500 9px DM Mono, monospace; text-transform: uppercase; letter-spacing: .08em; }
-    footer a { color: inherit; }
-
-    @media (max-width: 1020px) {
-      .hero { grid-template-columns: 1fr; }
-      .hero-copy { padding-top: 15px; }
-      h1 { max-width: 800px; font-size: clamp(64px, 13vw, 104px); }
-      .featured { min-height: 410px; }
-      .game-grid { grid-template-columns: repeat(3, 1fr); }
-    }
-
-    @media (max-width: 760px) {
-      .shell { width: min(100% - 24px, 620px); }
-      .nav { min-height: 60px; }
-      .nav-status { display: none; }
-      .nav-button { margin-left: auto; padding: 9px 11px; }
-      main { padding-top: 30px; }
-      h1 { font-size: clamp(51px, 16vw, 82px); }
-      .lede { font-size: 14px; }
-      .hero { margin-bottom: 44px; }
-      .featured { min-height: 380px; }
-      .spacecraft { top: 18%; left: 12%; transform: rotate(-8deg) scale(.82); }
-      .featured-copy { right: 14px; bottom: 14px; left: 14px; }
-      .recent-list { grid-template-columns: 1fr; }
-      .tools { align-items: stretch; flex-direction: column; }
-      .filters { width: calc(100vw - 24px); }
-      .game-grid { grid-template-columns: repeat(2, 1fr); gap: 11px; }
-      .cover { height: auto; }
-      .card-body { min-height: 149px; padding: 14px; }
-      .game-card h3 { font-size: 15px; }
-      footer { flex-direction: column; }
-    }
-
-    @media (max-width: 450px) {
-      .brand span:last-child { font-size: 14px; }
-      .nav-button { font-size: 10px; }
-      .hero-actions > * { flex: 1; padding: 0 12px; }
-      .quest { grid-template-columns: auto 1fr; }
-      .quest-count { grid-column: 2; }
-      .featured h2 { font-size: 23px; }
-      .featured-row .tag:nth-child(2) { display: none; }
-      .cover { height: auto; }
-      .game-glyph { min-width: 57px; height: 57px; border-radius: 17px; font-size: 21px; }
-      .game-card p { display: none; }
-      .card-body { min-height: 108px; }
-      .card-meta { font-size: 7px; }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      html { scroll-behavior: auto; }
-      *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
-      .game-card, .primary, .ghost, .spacecraft { transition: none; }
-    }
-  </style>
-  <script src="arcade-storage.js"></script>
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="ARCADE">
+  <meta property="og:locale" content="ko_KR">
+  <meta property="og:title" content="ARCADE · 바로 하는 브라우저 게임 22개">
+  <meta property="og:description" content="동전은 필요 없어요. 마음에 드는 기계에 앉으세요.">
+  <meta property="og:url" content="https://pages.euiyun.com/arcade/">
+  <meta property="og:image" content="https://pages.euiyun.com/arcade/og.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="preload" href="prison-life/Galmuri11-Bold.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/home/home.css">
 </head>
-
 <body>
-  <div class="aurora"></div>
-  <canvas id="space" aria-hidden="true"></canvas>
+  <a class="skip" href="#floors">게임으로 건너뛰기</a>
+  <div class="town" aria-hidden="true"><canvas id="town"></canvas></div>
 
-  <div class="topbar">
-    <nav class="nav shell" aria-label="Main navigation">
-      <a class="brand" href="#top"><span class="brand-mark">A</span><span>ARCADE</span></a>
-      <span class="nav-status">22 worlds online</span>
-      <button class="nav-button" type="button" data-random>Surprise me ↗</button>
+  <div class="building">
+    <header class="roof">
+      <div class="air" aria-hidden="true"><i class="cloud"></i><i class="cloud"></i><i class="cloud"></i></div>
+      <canvas id="roof" aria-hidden="true"></canvas>
+      <div class="front">
+        <h1><span class="vh">ARCADE</span><canvas id="word" aria-hidden="true"></canvas></h1>
+        <p class="tag">동전은 필요 없어요. <span>마음에 드는 기계에 앉으세요.</span></p>
+        <p class="go">
+          <a class="key gold" id="resume" href="jump/" data-go="jump"><span><small>처음이라면</small> <b>Galaxy Jump</b></span></a>
+          <button class="key" id="lucky-open" type="button"><span>아무거나 뽑기</span></button>
+        </p>
+        <p class="total" id="total">별을 모으면 간판에 불이 들어와요</p>
+      </div>
+      <div class="board">
+        <section class="stamp" aria-labelledby="stamp-title">
+          <h2 id="stamp-title">오늘의 도장</h2>
+          <ol id="stamps"><li></li><li></li><li></li></ol>
+          <p id="stamp-note">게임 세 개를 하면 다 찍혀요</p>
+        </section>
+        <section class="recent" id="recent" aria-labelledby="recent-title" hidden>
+          <h2 id="recent-title">최근에 한 게임</h2>
+          <ul id="recent-list"></ul>
+        </section>
+      </div>
+      <button class="claw" id="claw" type="button"><canvas width="56" height="84" aria-hidden="true"></canvas><span>뽑기</span></button>
+      <canvas id="snow" aria-hidden="true" hidden></canvas>
+    </header>
+
+    <nav class="lift" aria-label="층 이동">
+      <canvas id="shaft" aria-hidden="true"></canvas>
+      <div class="car">
+        <p class="level" aria-hidden="true"><i id="arrow"></i><b id="level">7F</b></p>
+        <div class="cabin" aria-hidden="true"></div>
+        <ol>
+          <li><a href="#f7"><b>7F</b> <span>우주</span></a></li>
+          <li><a href="#f6"><b>6F</b> <span>하늘</span></a></li>
+          <li><a href="#f5"><b>5F</b> <span>퍼즐</span></a></li>
+          <li><a href="#f4"><b>4F</b> <span>난투</span></a></li>
+          <li><a href="#f3"><b>3F</b> <span>스포츠</span></a></li>
+          <li><a href="#f2"><b>2F</b> <span>대포</span></a></li>
+          <li><a href="#f1"><b>1F</b> <span>레이싱</span></a></li>
+          <li><a href="#b1"><b>B1</b> <span>탈출</span></a></li>
+        </ol>
+        <button class="find" id="find-open" type="button"><b><svg viewBox="0 0 11 11" aria-hidden="true"><path d="M3 0h4v1h1v1h1v4H8v1h1v1h1v1h1v2H9v-1H8V9H7V8H6v1H3V8H2V7H1V6H0V3h1V2h1V1h1zM3 2v1H2v3h1v1h3V6h1V3H6V2z"/></svg></b> <span>찾기</span></button>
+      </div>
     </nav>
+
+    <main id="floors" tabindex="-1">
+      <section class="floor" id="f7" data-room="space" aria-labelledby="f7-name">
+        <header class="plate"><h2 id="f7-name"><b>7F</b> 우주</h2><p>별과 총알 사이를 누비는 층</p></header>
+        <ul class="row">
+          <li class="cab big open" data-id="run" data-words="네뷸라 런 우주선 비행기 탄막 보스 액션 슈팅 action arcade shooter flying boss" style="--a:#ff8652">
+            <a href="run/" data-go="run">
+              <h3>Nebula Run</h3>
+              <span class="tube"><img src="assets/thumbnails/run.webp" alt="" width="830" height="464" decoding="async"></span>
+              <p>총알을 스칠수록 뜨거워지는 비행 슈팅</p>
+            </a>
+          </li>
+          <li class="cab" data-id="eater" data-words="블랙홀 이터 성장 중력 물리 보스 액션 action arcade growth physics boss adventure" style="--a:#ffa160">
+            <a href="eater/" data-go="eater">
+              <h3>Black Hole Eater</h3>
+              <span class="tube"><img src="assets/thumbnails/eater.webp" alt="" width="830" height="464" decoding="async"></span>
+              <p>먼지에서 은하까지 삼키며 자라는 블랙홀</p>
+            </a>
+          </li>
+          <li class="cab" data-id="defense" data-words="메테오 디펜스 운석 방어 지구 기지 전략 action arcade strategy defense physics boss" style="--a:#5ce1ff">
+            <a href="defense/" data-go="defense">
+              <h3>Meteor Defense</h3>
+              <span class="tube"><img src="assets/thumbnails/defense.webp" alt="" width="830" height="464" decoding="async"></span>
+              <p>떨어지는 운석을 붙잡아 되던지는 방어전</p>
+            </a>
+          </li>
+        </ul>
+      </section>
+
+      <section class="floor" id="f6" data-room="sky" aria-labelledby="f6-name">
+        <header class="plate"><h2 id="f6-name"><b>6F</b> 하늘</h2><p>뛰고 오르고 기어 다니는 층</p></header>
+        <ul class="row">
+          <li class="cab open" data-id="jump" data-words="갤럭시 점프 우주인 플랫폼 점프 모험 action arcade adventure platform" style="--a:#54deff">
+            <a href="jump/" data-go="jump">
+              <h3>Galaxy Jump</h3>
+              <span class="tube"><img src="assets/thumbnails/jump.webp" alt="" width="830" height="464" loading="lazy" decoding="async"></span>
+              <p>작은 행성의 중력을 갈아타는 우주 모험</p>
+            </a>
+          </li>
+          <li class="cab big" data-id="stairs" data-words="무한의 계단 리듬 음악 등반 반응 action arcade adventure reflex rhythm" style="--a:#ffba43">
+            <a href="stairs/" data-go="stairs">
+              <h3>Infinite Stairs</h3>
+              <span class="tube"><img src="assets/thumbnails/stairs.webp" alt="" width="830" height="464" loading="lazy" decoding="async"></span>
+              <p>걸음마다 음악이 되는 하늘 계단 오르기</p>
+            </a>
+          </li>
+          <li class="cab" data-id="snake" data-words="코스믹 스네이크 뱀 지렁이 보스 액션 action arcade adventure boss" style="--a:#90fc43">
+            <a href="snake/" data-go="snake">
+              <h3>Cosmic Snake</h3>
+              <span class="tube"><img src="assets/thumbnails/snake.webp" alt="" width="830" height="464" loading="lazy" decoding="async"></span>
+              <p>긴 몸으로 고리를 그려 별을 잡는 뱀</p>
+            </a>
+          </li>
+        </ul>
+      </section>
+
+      <section class="floor" id="f5" data-room="puzzle" aria-labelledby="f5-name">
+        <header class="plate"><h2 id="f5-name"><b>5F</b> 퍼즐</h2><p>천천히 생각하는 층</p></header>
+        <ul class="row">
+          <li class="cab big open" data-id="2048" data-words="코스믹 이공사팔 숫자 합치기 로그라이트 전략 strategy puzzle roguelite adventure number" style="--a:#ffa929">
+            <a href="2048/" data-go="2048">
+              <h3>Cosmic 2048</h3>
+              <span class="tube"><img src="assets/thumbnails/2048.webp" alt="" width="830" height="464" loading="lazy" decoding="async"></span>
+              <p>숫자를 합친 빛으로 수호자와 겨루는 원정</p>
+            </a>
+          </li>
+          <li class="cab" data-id="othello" data-words="코스믹 오셀로 리버시 보드 전략 대국 strategy board puzzle adventure reversi" style="--a:#46efaf">
+            <a href="othello/" data-go="othello">
+              <h3>Cosmic Othello</h3>
+              <span class="tube"><img src="assets/thumbnails/othello.webp" alt="" width="830" height="464" loading="lazy" decoding="async"></span>
+              <p>지지 않는 달을 찾아가는 오셀로 항해 <span class="two">둘이서도</span></p>
+            </a>
+          </li>
+          <li class="cab" data-id="tetris" data-words="노바 스택 테트리스 블록 대결 cosmic tetris strategy puzzle arcade versus adventure" style="--a:#43ddff">
+            <a href="tetris/" data-go="tetris">
+              <h3>Nova Stack</h3>
+              <span class="tube"><img src="assets/thumbnails/tetris.webp" alt="" width="830" height="464" loading="lazy" decoding="async"></span>
+              <p>별자리 라이벌과 겨루는 크리스털 쌓기</p>
+            </a>
+          </li>
+        </ul>
+      </section>
+
+      <section class="floor" id="f4" data-room="brawl" aria-labelledby="f4-name">
+        <header class="plate"><h2 id="f4-name"><b>4F</b> 난투</h2><p>넷이 한 화면에서 엉키는 층</p></header>
+        <ul class="row">
+          <li class="cab" data-id="safe-zone" data-words="세이프 존 스크램블 안전지대 로봇 생존 action survival adventure" style="--a:#7ff75e">
+            <a href="safe-zone/" data-go="safe-zone">
+              <h3>Safe Zone Scramble</h3>
+              <span class="tube"><img src="assets/thumbnails/safe-zone.webp" alt="" width="830" height="464" loading="lazy" decoding="async"></span>
+              <p>파동이 오기 전에 초록 고리를 빼앗는 난투 <span class="two">둘이서도</span></p>
+            </a>
+          </li>
+          <li class="cab open" data-id="tile-fall" data-words="타일 폴 서바이벌 용암 플랫폼 생존 tile fall survival action platformer adventure" style="--a:#ffc443">
+            <a href="tile-fall/" data-go="tile-fall">
+              <h3>Tile Fall</h3>
+              <span class="tube"><img src="assets/thumbnails/tile-fall.webp" alt="" width="830" height="464" loading="lazy" decoding="async"></span>
+              <p>발을 굴러 상대의 땅을 끊는 불바다 난투 <span class="two">둘이서도</span></p>
+            </a>
+          </li>
+          <li class="cab big" data-id="bomb-survival" data-words="봄 서바이벌 폭탄 로봇 생존 action survival adventure" style="--a:#ffac3a">
+            <a href="bomb-survival/" data-go="bomb-survival">
+              <h3>Bomb Survival</h3>
+              <span class="tube"><img src="assets/thumbnails/bomb-survival.webp" alt="" width="830" height="464" loading="lazy" decoding="async"></span>
+              <p>폭탄을 받아 되던지는 불타는 공장 난투 <span class="two">둘이서도</span></p>
+            </a>
+          </li>
+        </ul>
+      </section>
+
+      <section class="floor pair" id="f3" data-room="sport" aria-labelledby="f3-name">
+        <header class="plate"><h2 id="f3-name"><b>3F</b> 스포츠</h2><p>공과 퍽을 주고받는 층</p></header>
+        <ul class="row">
+          <li class="cab big open" data-id="volleyball" data-words="큐트 발리볼 배구 해변 공 협동 action sports adventure beach" style="--a:#ff9783">
+            <a href="volleyball/" data-go="volleyball">
+              <h3>Cute Volleyball</h3>
+              <span class="tube"><img src="assets/thumbnails/volleyball.webp" alt="" width="830" height="464" loading="lazy" decoding="async"></span>
+              <p>짝과 박자를 맞춰 때리는 비치발리볼 <span class="two">둘이서도</span></p>
+            </a>
+          </li>
+          <li class="cab big" data-id="glow-hockey" data-words="글로우 하키 퍽 에어하키 리그 action sports adventure air hockey" style="--a:#4adfff">
+            <a href="glow-hockey/" data-go="glow-hockey">
+              <h3>Glow Hockey</h3>
+              <span class="tube"><img src="assets/thumbnails/glow-hockey.webp" alt="" width="830" height="464" loading="lazy" decoding="async"></span>
+              <p>상대의 샷을 빼앗아 치는 네온 에어하키 <span class="two">둘이서도</span></p>
+            </a>
+          </li>
+        </ul>
+      </section>
+
+      <section class="floor" id="f2" data-room="cannon" aria-labelledby="f2-name">
+        <header class="plate"><h2 id="f2-name"><b>2F</b> 대포</h2><p>쏘고 막아서 지키는 층</p></header>
+        <ul class="row">
+          <li class="cab" data-id="tank-survival" data-words="탱크 서바이벌 전차 로그라이트 슈팅 action shooter roguelite survival" style="--a:#91ea64">
+            <a href="tank-survival/" data-go="tank-survival">
+              <h3>Tank Survival</h3>
+              <span class="tube"><img src="assets/thumbnails/tank-survival.webp" alt="" width="830" height="464" loading="lazy" decoding="async"></span>
+              <p>부품을 달며 폐허 도시를 뚫는 전차</p>
+            </a>
+          </li>
+          <li class="cab big open" data-id="save-the-island" data-words="세이브 더 아일랜드 배 해적 해전 슈팅 전략 action adventure naval shooter strategy ship pirate" style="--a:#ffa853">
+            <a href="save-the-island/" data-go="save-the-island">
+              <h3>Save the Island</h3>
+              <span class="tube"><img src="assets/thumbnails/save-the-island.webp" alt="" width="830" height="464" loading="lazy" decoding="async"></span>
+              <p>쏘고 막고 퍼내며 배를 지키는 해전</p>
+            </a>
+          </li>
+          <li class="cab" data-id="defend-the-island" data-words="디펜드 더 아일랜드 섬 지키기 타워 디펜스 공성 전략 action strategy tower defense siege castle" style="--a:#58e8cd">
+            <a href="defend-the-island/" data-go="defend-the-island">
+              <h3>Defend the Island</h3>
+              <span class="tube"><img src="assets/thumbnails/defend-the-island.webp" alt="" width="830" height="464" loading="lazy" decoding="async"></span>
+              <p>밀물과 썰물을 읽고 섬을 지키는 성</p>
+            </a>
+          </li>
+        </ul>
+      </section>
+
+      <section class="floor pair" id="f1" data-room="garage" aria-labelledby="f1-name">
+        <header class="plate"><h2 id="f1-name"><b>1F</b> 레이싱</h2><p>밟는 만큼 나가는 층</p></header>
+        <ul class="row">
+          <li class="cab big" data-id="city-race" data-words="시티 레이스 자동차 운전 배달 경찰 추격 racing driving action adventure police car" style="--a:#ff7063">
+            <a href="city-race/" data-go="city-race">
+              <h3>City Race</h3>
+              <span class="tube"><img src="assets/thumbnails/city-race.webp" alt="" width="830" height="464" loading="lazy" decoding="async"></span>
+              <p>비 내리는 네온 도시를 가르는 밤 배달</p>
+            </a>
+          </li>
+          <li class="cab big open" data-id="offload" data-words="오프로드 레이싱 자동차 버기 화면 분할 racing action driving car" style="--a:#ffad39">
+            <a href="offload/" data-go="offload">
+              <h3>Offroad Racing</h3>
+              <span class="tube"><img src="assets/thumbnails/offload.webp" alt="" width="830" height="464" loading="lazy" decoding="async"></span>
+              <p>언덕을 날아 황야를 달리는 버기 시즌 <span class="two">둘이서도</span></p>
+            </a>
+          </li>
+        </ul>
+      </section>
+
+      <section class="floor" id="b1" data-room="escape" aria-labelledby="b1-name">
+        <header class="plate"><h2 id="b1-name"><b>B1</b> 탈출</h2><p>불 꺼진 곳에서 빠져나가는 층</p></header>
+        <ul class="row">
+          <li class="cab big open" data-id="prison-life" data-words="프리즌 라이프 감옥 교도소 탈옥 잠입 action adventure stealth horror escape" style="--a:#ff9a4a">
+            <a href="prison-life/" data-go="prison-life">
+              <h3>Prison Life</h3>
+              <span class="tube"><img src="assets/thumbnails/prison-life.webp" alt="" width="830" height="464" loading="lazy" decoding="async"></span>
+              <p>경비의 등 뒤로 빠져나가는 한밤의 탈옥</p>
+            </a>
+          </li>
+          <li class="cab" data-id="mine-escape" data-words="마인 이스케이프 광산 광부 탈출 액션 action arcade escape" style="--a:#ffc350">
+            <a href="mine-escape/" data-go="mine-escape">
+              <h3>Mine Escape</h3>
+              <span class="tube"><img src="assets/thumbnails/mine-escape.webp" alt="" width="830" height="464" loading="lazy" decoding="async"></span>
+              <p>광물 다섯 개를 모아 빠져나가는 광산</p>
+            </a>
+          </li>
+          <li class="cab" data-id="rio-horror-school" data-words="리오 호러 스쿨 공포 귀신 학교 탈출 horror action adventure ghost" style="--a:#ff756a">
+            <a href="rio-horror-school/" data-go="rio-horror-school">
+              <h3>Rio Horror School</h3>
+              <span class="tube"><img src="assets/thumbnails/rio-horror-school.webp" alt="" width="830" height="464" loading="lazy" decoding="async"></span>
+              <p>손전등 하나로 빠져나가는 한밤의 학교</p>
+            </a>
+          </li>
+        </ul>
+      </section>
+    </main>
   </div>
 
-  <main id="top" class="shell">
-    <section class="hero" aria-labelledby="hero-title">
-      <div class="hero-copy">
-        <p class="kicker">No installs. Just play.</p>
-        <h1 id="hero-title">PLAY THE <span>UNIVERSE.</span></h1>
-        <p class="lede">Tiny worlds. Big energy. Pick a lane, chase a high score, or hand a keyboard to a friend — every game launches instantly.</p>
-        <div class="hero-actions">
-          <a class="primary" href="#catalog">Browse all games <span class="arrow">↓</span></a>
-          <button class="ghost" type="button" data-random>Random launch <span class="arrow">↗</span></button>
-        </div>
-        <div class="quest" aria-live="polite">
-          <span class="quest-icon">✦</span>
-          <div>
-            <div class="quest-label">Daily quest · Visit 3 worlds</div>
-            <div class="quest-track"><div id="quest-fill" class="quest-fill"></div></div>
-          </div>
-          <span id="quest-count" class="quest-count">0 / 3</span>
-        </div>
+  <footer>
+    <p>기록과 찜은 이 브라우저에만 저장돼요.</p>
+    <p>© 2026 <a href="https://euiyun.com">Euiyun Lab</a></p>
+  </footer>
+
+  <dialog id="finder" aria-labelledby="finder-title">
+    <div class="panel">
+      <header><h2 id="finder-title">게임 찾기</h2><button class="shut" type="button" aria-label="닫기"><svg viewBox="0 0 9 9" aria-hidden="true"><path d="M0 0h2v1h1v1h1v1h1V2h1V1h1V0h2v2H8v1H7v1H6v1h1v1h1v1h1v2H7V8H6V7H5V6H4v1H3v1H2v1H0V7h1V6h1V5h1V4H2V3H1V2H0z"/></svg></button></header>
+      <input id="query" type="search" placeholder="이름이나 장르" aria-label="이름이나 장르로 찾기" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+      <div class="chips" role="group" aria-label="보기">
+        <button type="button" data-only="all" aria-pressed="true">전체</button>
+        <button type="button" data-only="two" aria-pressed="false">둘이서</button>
+        <button type="button" data-only="liked" aria-pressed="false">찜</button>
+        <button type="button" data-only="fresh" aria-pressed="false">안 해 본 게임</button>
       </div>
+      <p class="hits" id="hits" role="status"></p>
+      <ul id="results"></ul>
+    </div>
+  </dialog>
 
-      <aside class="featured" aria-label="Featured game">
-        <div class="spacecraft" aria-hidden="true">
-          <span class="ship-flame"></span><span class="ship-wing top"></span><span class="ship-wing bottom"></span><span class="ship-body"></span><span class="ship-window"></span>
-        </div>
-        <span class="asteroid a"></span><span class="asteroid b"></span><span class="asteroid c"></span>
-        <div class="featured-copy">
-          <div class="eyebrow">Featured transmission · Editor's pick</div>
-          <h2>Nebula Run</h2>
-          <p>Graze bullets and canyon walls to fill the flow, then ignite and burn straight through five zones of giant bosses.</p>
-          <div class="featured-row">
-            <span class="tag">1 player</span><span class="tag">Boss shooter</span>
-            <a class="featured-play track-launch" data-id="run" href="run/">Ignite ↗</a>
-          </div>
-        </div>
-      </aside>
-    </section>
-
-    <section id="recent" class="recent-section" aria-labelledby="recent-title">
-      <div class="section-head">
-        <div><p class="section-kicker">Resume signal</p><h2 id="recent-title">Recently played</h2></div>
+  <dialog id="lucky" aria-labelledby="lucky-title">
+    <div class="panel">
+      <header><h2 id="lucky-title">아무거나 뽑기</h2><button class="shut" type="button" aria-label="닫기"><svg viewBox="0 0 9 9" aria-hidden="true"><path d="M0 0h2v1h1v1h1v1h1V2h1V1h1V0h2v2H8v1H7v1H6v1h1v1h1v1h1v2H7V8H6V7H5V6H4v1H3v1H2v1H0V7h1V6h1V5h1V4H2V3H1V2H0z"/></svg></button></header>
+      <div class="play">
+        <div class="claw" aria-hidden="true"><canvas id="crane" width="56" height="84"></canvas><span>뽑기</span></div>
+        <div class="prize" id="prize" aria-live="polite"></div>
       </div>
-      <div id="recent-list" class="recent-list"></div>
-    </section>
+    </div>
+  </dialog>
 
-    <section id="catalog" aria-labelledby="catalog-title">
-      <div class="section-head">
-        <div><p class="section-kicker">Choose your next obsession</p><h2 id="catalog-title">Game library</h2></div>
-        <span id="catalog-count" class="catalog-count" role="status">22 games</span>
-      </div>
-
-      <div class="collection">
-        <strong id="star-total"></strong>
-        <span>Complete three challenges in each game to collect every star.</span>
-      </div>
-      <div class="tools">
-        <label class="search-wrap"><span hidden>Search games</span><input id="search" type="search" placeholder="Search a world or genre…" autocomplete="off" /></label>
-        <div class="filters" role="group" aria-label="Filter games">
-          <button class="filter active" type="button" data-filter="all">All</button>
-          <button class="filter" type="button" data-filter="action">Action</button>
-          <button class="filter" type="button" data-filter="strategy">Strategy</button>
-          <button class="filter" type="button" data-filter="racing">Racing</button>
-          <button class="filter" type="button" data-filter="multiplayer">2 Players</button>
-          <button class="filter" type="button" data-filter="horror">Horror</button>
-          <button class="filter" type="button" data-filter="favorite">★ Favorites</button>
-        </div>
-      </div>
-
-      <div id="game-grid" class="game-grid">
-        <article class="game-card" data-id="mine-escape" data-name="Mine Escape" data-tags="action arcade escape solo" style="--c1:#d69a3a;--c2:#6ee7b7">
-          <button class="favorite" type="button" aria-label="Favorite Mine Escape">☆</button><a class="card-link track-launch" data-id="mine-escape" href="mine-escape/"><div class="cover"><span class="orbit-dot one"></span><span class="orbit-dot two"></span><span class="game-glyph">⛏</span></div><div class="card-body"><div class="card-meta">Action · 1 player</div><h3>Mine Escape</h3><p>Collect five minerals, dodge mine traps, and unlock the way out.</p><div class="card-foot"><span>Escape all ten</span><span class="play-arrow">→</span></div></div></a>
-        </article>
-        <article class="game-card" data-id="othello" data-name="Cosmic Othello" data-tags="strategy board puzzle adventure solo multiplayer" style="--c1:#865cff;--c2:#d9c4ff">
-          <button class="favorite" type="button" aria-label="Favorite Cosmic Othello">☆</button><a class="card-link track-launch" data-id="othello" href="othello/"><div class="cover"><span class="orbit-dot one"></span><span class="orbit-dot two"></span><span class="game-glyph">◐</span></div><div class="card-body"><div class="card-meta">Strategy · 1–2 players</div><h3>Cosmic Othello</h3><p>Sail a moonlit coast where every rival bends the board, and help the moon set at last.</p><div class="card-foot"><span>Think ahead</span><span class="play-arrow">→</span></div></div></a>
-        </article>
-        <article class="game-card" data-id="city-race" data-name="City Race" data-tags="racing driving action adventure police solo" style="--c1:#ff4d6d;--c2:#ffca3a">
-          <button class="favorite" type="button" aria-label="Favorite City Race">☆</button><a class="card-link track-launch" data-id="city-race" href="city-race/"><div class="cover"><span class="orbit-dot one"></span><span class="orbit-dot two"></span><span class="game-glyph">»</span></div><div class="card-body"><div class="card-meta">Night Drive · 1 player</div><h3>City Race</h3><p>Skim through live traffic, slide on wet neon streets and shake the police till dawn.</p><div class="card-foot"><span>Raise heat</span><span class="play-arrow">→</span></div></div></a>
-        </article>
-        <article class="game-card" data-id="2048" data-name="Cosmic 2048" data-tags="strategy puzzle roguelite adventure solo" style="--c1:#5b5fff;--c2:#ff66c4">
-          <button class="favorite" type="button" aria-label="Favorite Cosmic 2048">☆</button><a class="card-link track-launch" data-id="2048" href="2048/"><div class="cover"><span class="orbit-dot one"></span><span class="orbit-dot two"></span><span class="game-glyph">2048</span></div><div class="card-body"><div class="card-meta">Puzzle · Roguelite</div><h3>Cosmic 2048</h3><p>Merge tiles into light, read every guardian's next move and wake the sleeping 2048.</p><div class="card-foot"><span>Wake the heart</span><span class="play-arrow">→</span></div></div></a>
-        </article>
-        <article class="game-card" data-id="run" data-name="Nebula Run" data-tags="action arcade shooter flying boss solo" style="--c1:#7c3cff;--c2:#3de1ff">
-          <button class="favorite" type="button" aria-label="Favorite Nebula Run">☆</button><a class="card-link track-launch" data-id="run" href="run/"><div class="cover"><span class="orbit-dot one"></span><span class="orbit-dot two"></span><span class="game-glyph">▶</span></div><div class="card-body"><div class="card-meta">Shooter · 1 player</div><h3>Nebula Run</h3><p>Graze the bullets, fill the flow, then burn straight through everything.</p><div class="card-foot"><span>Ride the flow</span><span class="play-arrow">→</span></div></div></a>
-        </article>
-        <article class="game-card" data-id="tetris" data-name="Cosmic Tetris" data-tags="strategy puzzle arcade versus adventure solo" style="--c1:#00c2ff;--c2:#d7ff4f">
-          <button class="favorite" type="button" aria-label="Favorite Cosmic Tetris">☆</button><a class="card-link track-launch" data-id="tetris" href="tetris/"><div class="cover"><span class="orbit-dot one"></span><span class="orbit-dot two"></span><span class="game-glyph">▦</span></div><div class="card-body"><div class="card-meta">Puzzle · Duel</div><h3>Cosmic Tetris</h3><p>Stack falling crystals, break your rivals' tricks and turn seven stars into friends.</p><div class="card-foot"><span>Light the sky</span><span class="play-arrow">→</span></div></div></a>
-        </article>
-        <article class="game-card" data-id="eater" data-name="Black Hole Eater" data-tags="action arcade solo growth physics boss adventure" style="--c1:#ba2cff;--c2:#ff4d8d">
-          <button class="favorite" type="button" aria-label="Favorite Black Hole Eater">☆</button><a class="card-link track-launch" data-id="eater" href="eater/"><div class="cover"><span class="orbit-dot one"></span><span class="orbit-dot two"></span><span class="game-glyph">●</span></div><div class="card-body"><div class="card-meta">Cosmic Growth · 1 player</div><h3>Black Hole Eater</h3><p>Drag worlds in with your gravity, slice the big ones with twin jets and outgrow the galaxy.</p><div class="card-foot"><span>Swallow everything</span><span class="play-arrow">→</span></div></div></a>
-        </article>
-        <article class="game-card" data-id="defense" data-name="Meteor Defense" data-tags="action arcade strategy defense physics boss solo" style="--c1:#ff7a00;--c2:#fff06a">
-          <button class="favorite" type="button" aria-label="Favorite Meteor Defense">☆</button><a class="card-link track-launch" data-id="defense" href="defense/"><div class="cover"><span class="orbit-dot one"></span><span class="orbit-dot two"></span><span class="game-glyph">✹</span></div><div class="card-body"><div class="card-meta">Space Billiards · 1 player</div><h3>Meteor Defense</h3><p>Catch falling meteors, swing them round and hurl them back at the raiders.</p><div class="card-foot"><span>Catch & throw</span><span class="play-arrow">→</span></div></div></a>
-        </article>
-        <article class="game-card" data-id="jump" data-name="Galaxy Jump" data-tags="action arcade adventure platform solo" style="--c1:#00bfa6;--c2:#d7ff4f">
-          <button class="favorite" type="button" aria-label="Favorite Galaxy Jump">☆</button><a class="card-link track-launch" data-id="jump" href="jump/"><div class="cover"><span class="orbit-dot one"></span><span class="orbit-dot two"></span><span class="game-glyph">↑</span></div><div class="card-body"><div class="card-meta">Platformer · Adventure</div><h3>Galaxy Jump</h3><p>Every tiny planet pulls. Leap between them and win back the stars.</p><div class="card-foot"><span>Ride the pull</span><span class="play-arrow">→</span></div></div></a>
-        </article>
-        <article class="game-card" data-id="snake" data-name="Cosmic Snake" data-tags="action arcade adventure boss solo" style="--c1:#00d28a;--c2:#5bffcf">
-          <button class="favorite" type="button" aria-label="Favorite Cosmic Snake">☆</button><a class="card-link track-launch" data-id="snake" href="snake/"><div class="cover"><span class="orbit-dot one"></span><span class="orbit-dot two"></span><span class="game-glyph">∿</span></div><div class="card-body"><div class="card-meta">Action · Adventure</div><h3>Cosmic Snake</h3><p>Close loops with your own body to catch stars, foes and six sky-sized bosses.</p><div class="card-foot"><span>Close the loop</span><span class="play-arrow">→</span></div></div></a>
-        </article>
-        <article class="game-card" data-id="stairs" data-name="Infinite Stairs" data-tags="action arcade adventure reflex solo" style="--c1:#ff3d81;--c2:#ffc24d">
-          <button class="favorite" type="button" aria-label="Favorite Infinite Stairs">☆</button><a class="card-link track-launch" data-id="stairs" href="stairs/"><div class="cover"><span class="orbit-dot one"></span><span class="orbit-dot two"></span><span class="game-glyph">⌁</span></div><div class="card-body"><div class="card-meta">Reflex · Adventure</div><h3>Infinite Stairs</h3><p>Every step plays a note. Outclimb the dark. Wake the sun.</p><div class="card-foot"><span>Find rhythm</span><span class="play-arrow">→</span></div></div></a>
-        </article>
-        <article class="game-card" data-id="offload" data-name="Offroad Racing" data-tags="racing action driving solo multiplayer" style="--c1:#b46a2b;--c2:#ffcf5a">
-          <button class="favorite" type="button" aria-label="Favorite Offroad Racing">☆</button><a class="card-link track-launch" data-id="offload" href="offload/"><div class="cover"><span class="orbit-dot one"></span><span class="orbit-dot two"></span><span class="game-glyph">⌁</span></div><div class="card-body"><div class="card-meta">Racing · Season / Versus</div><h3>Offroad Racing</h3><p>Fly off the crests, match the slope and slide through six wild tracks.</p><div class="card-foot"><span>Land it clean</span><span class="play-arrow">→</span></div></div></a>
-        </article>
-        <article class="game-card" data-id="rio-horror-school" data-name="Rio Horror School" data-tags="horror action adventure solo" style="--c1:#9f1239;--c2:#ff5353">
-          <button class="favorite" type="button" aria-label="Favorite Rio Horror School">☆</button><a class="card-link track-launch" data-id="rio-horror-school" href="rio-horror-school/"><div class="cover"><span class="orbit-dot one"></span><span class="orbit-dot two"></span><span class="game-glyph">眼</span></div><div class="card-body"><div class="card-meta">Horror · Adventure</div><h3>Rio Horror School</h3><p>Keep your eyes on her. Don’t run. Kill the light. Get out.</p><div class="card-foot"><span>Lights off</span><span class="play-arrow">→</span></div></div></a>
-        </article>
-        <article class="game-card" data-id="tank-survival" data-name="Tank Survival" data-tags="action shooter roguelite survival solo" style="--c1:#4d7c0f;--c2:#b8f238">
-          <button class="favorite" type="button" aria-label="Favorite Tank Survival">☆</button><a class="card-link track-launch" data-id="tank-survival" href="tank-survival/"><div class="cover"><span class="orbit-dot one"></span><span class="orbit-dot two"></span><span class="game-glyph">◆</span></div><div class="card-body"><div class="card-meta">Roguelite · Shooter</div><h3>Tank Survival</h3><p>Bolt on parts, bank shells off steel and throw enemy fire back.</p><div class="card-foot"><span>Roll out</span><span class="play-arrow">→</span></div></div></a>
-        </article>
-        <article class="game-card" data-id="defend-the-island" data-name="Defend the Island" data-tags="action strategy tower defense siege solo" style="--c1:#0077b6;--c2:#70e1f5">
-          <button class="favorite" type="button" aria-label="Favorite Defend the Island">☆</button><a class="card-link track-launch" data-id="defend-the-island" href="defend-the-island/"><div class="cover"><span class="orbit-dot one"></span><span class="orbit-dot two"></span><span class="game-glyph">⌂</span></div><div class="card-body"><div class="card-meta">Tower Defense · 1 player</div><h3>Defend the Island</h3><p>Read the tide, build on cliffs and reefs, and aim the castle gun yourself.</p><div class="card-foot"><span>Turn the tide</span><span class="play-arrow">→</span></div></div></a>
-        </article>
-        <article class="game-card" data-id="prison-life" data-name="Prison Life" data-tags="action adventure stealth solo horror" style="--c1:#52525b;--c2:#f59e0b">
-          <button class="favorite" type="button" aria-label="Favorite Prison Life">☆</button><a class="card-link track-launch" data-id="prison-life" href="prison-life/"><div class="cover"><span class="orbit-dot one"></span><span class="orbit-dot two"></span><span class="game-glyph">#</span></div><div class="card-body"><div class="card-meta">Stealth · Adventure</div><h3>Prison Life</h3><p>Steal keys off their belts. Kill the cameras. Cut the fence.</p><div class="card-foot"><span>Keep quiet</span><span class="play-arrow">→</span></div></div></a>
-        </article>
-        <article class="game-card" data-id="save-the-island" data-name="Save the Island" data-tags="action adventure naval shooter strategy solo" style="--c1:#06b6d4;--c2:#fbbf24">
-          <button class="favorite" type="button" aria-label="Favorite Save the Island">☆</button><a class="card-link track-launch" data-id="save-the-island" href="save-the-island/"><div class="cover"><span class="orbit-dot one"></span><span class="orbit-dot two"></span><span class="game-glyph">◎</span></div><div class="card-body"><div class="card-meta">Naval Action · 1 player</div><h3>Save the Island</h3><p>Run your own ship: fire the guns, plug the leaks and keep her level long enough to save the island.</p><div class="card-foot"><span>All hands</span><span class="play-arrow">→</span></div></div></a>
-        </article>
-        <article class="game-card" data-id="volleyball" data-name="Cute Volleyball" data-tags="multiplayer action sports adventure solo two player" style="--c1:#fb7185;--c2:#fef08a">
-          <button class="favorite" type="button" aria-label="Favorite Cute Volleyball">☆</button><a class="card-link track-launch" data-id="volleyball" href="volleyball/"><div class="cover"><span class="orbit-dot one"></span><span class="orbit-dot two"></span><span class="game-glyph">●</span></div><div class="card-body"><div class="card-meta">Beach Sports · 1–2 players</div><h3>Cute Volleyball</h3><p>Dig, set and spike in rhythm with your partner across eight wild beaches.</p><div class="card-foot"><span>Feel the beat</span><span class="play-arrow">→</span></div></div></a>
-        </article>
-        <article class="game-card" data-id="bomb-survival" data-name="Bomb Survival" data-tags="multiplayer action survival adventure solo two player" style="--c1:#ef4444;--c2:#fbbf24">
-          <button class="favorite" type="button" aria-label="Favorite Bomb Survival">☆</button><a class="card-link track-launch" data-id="bomb-survival" href="bomb-survival/"><div class="cover"><span class="orbit-dot one"></span><span class="orbit-dot two"></span><span class="game-glyph">✹</span></div><div class="card-body"><div class="card-meta">Bomb Brawl · 1–2 players</div><h3>Bomb Survival</h3><p>Catch falling bombs, throw them back, and break out of a burning factory.</p><div class="card-foot"><span>Catch it</span><span class="play-arrow">→</span></div></div></a>
-        </article>
-        <article class="game-card" data-id="safe-zone" data-name="Safe Zone Scramble" data-tags="multiplayer action survival adventure solo two player" style="--c1:#22c55e;--c2:#bef264">
-          <button class="favorite" type="button" aria-label="Favorite Safe Zone Scramble">☆</button><a class="card-link track-launch" data-id="safe-zone" href="safe-zone/"><div class="cover"><span class="orbit-dot one"></span><span class="orbit-dot two"></span><span class="game-glyph">▣</span></div><div class="card-body"><div class="card-meta">Territory Brawl · 1–2 players</div><h3>Safe Zone Scramble</h3><p>Carry, plant and steal the green rings before the next pulse sweeps the planet.</p><div class="card-foot"><span>Hold the ring</span><span class="play-arrow">→</span></div></div></a>
-        </article>
-        <article class="game-card" data-id="tile-fall" data-name="Tile Fall Survival" data-tags="multiplayer action platformer survival adventure solo two player" style="--c1:#f97316;--c2:#fde047">
-          <button class="favorite" type="button" aria-label="Favorite Tile Fall Survival">☆</button><a class="card-link track-launch" data-id="tile-fall" href="tile-fall/"><div class="cover"><span class="orbit-dot one"></span><span class="orbit-dot two"></span><span class="game-glyph">▦</span></div><div class="card-body"><div class="card-meta">Hex Platformer · 1–4 players</div><h3>Tile Fall Survival</h3><p>Run, stomp and cut whole islands loose before the sea of fire takes the floor.</p><div class="card-foot"><span>Cut it loose</span><span class="play-arrow">→</span></div></div></a>
-        </article>
-        <article class="game-card" data-id="glow-hockey" data-name="Glow Hockey" data-tags="multiplayer action sports adventure solo two player" style="--c1:#06b6d4;--c2:#f43fbb">
-          <button class="favorite" type="button" aria-label="Favorite Glow Hockey">☆</button><a class="card-link track-launch" data-id="glow-hockey" href="glow-hockey/"><div class="cover"><span class="orbit-dot one"></span><span class="orbit-dot two"></span><span class="game-glyph">⊙</span></div><div class="card-body"><div class="card-meta">Sports · League / Versus</div><h3>Glow Hockey</h3><p>Catch the puck, load it with colour, and steal your rival's shot the instant it lands.</p><div class="card-foot"><span>Steal the shot</span><span class="play-arrow">→</span></div></div></a>
-        </article>
-      </div>
-      <div id="empty" class="empty">
-        <p id="empty-message"></p>
-        <button id="clear-filters" class="ghost" type="button">Show all games</button>
-      </div>
-    </section>
-
-    <footer><span>Arcade · Portal 3.0</span><span>Built for keyboard, touch & friends · by <a href="https://euiyun.com">Euiyun Lab</a></span></footer>
-  </main>
-
-  <script>
-    (() => {
-      const cards = [...document.querySelectorAll('.game-card')];
-      const grid = document.getElementById('game-grid');
-      const search = document.getElementById('search');
-      const count = document.getElementById('catalog-count');
-      const empty = document.getElementById('empty');
-      const emptyMessage = document.getElementById('empty-message');
-      const filters = [...document.querySelectorAll('.filter')];
-      const randomButtons = [...document.querySelectorAll('[data-random]')];
-      const cardsById = new Map(cards.map(card => [card.dataset.id, card]));
-      const favoriteKey = 'arcade_favorites_v1';
-      const recentKey = 'arcade_recent_v1';
-      let activeFilter = 'all';
-      let favorites = new Set(readGameIds(favoriteKey));
-      let visibleCards = cards;
-
-      function readList(key) {
-        try {
-          const value = JSON.parse(ArcadeStorage.getItem(key));
-          return Array.isArray(value) ? value : [];
-        } catch { return []; }
-      }
-
-      function readGameIds(key) {
-        return readList(key).filter(id => cardsById.has(id));
-      }
-
-      function readRecent() {
-        return readList(recentKey).filter(item => cardsById.has(item?.id) && Number.isFinite(item.at));
-      }
-
-      function save(key, value) {
-        try { ArcadeStorage.setItem(key, JSON.stringify(value)); } catch { /* storage can be unavailable */ }
-      }
-
-      function todayKey() {
-        const now = new Date();
-        const pad = value => String(value).padStart(2, '0');
-        return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-      }
-
-      function gameData(id) {
-        const card = cardsById.get(id);
-        const link = card.querySelector('.card-link');
-        return { id, name: card.dataset.name, href: link.getAttribute('href'), thumb: `assets/thumbnails/${id}.webp` };
-      }
-
-      function refreshFavorites() {
-        cards.forEach(card => {
-          const button = card.querySelector('.favorite');
-          const active = favorites.has(card.dataset.id);
-          button.classList.toggle('active', active);
-          button.textContent = active ? '★' : '☆';
-          button.setAttribute('aria-pressed', String(active));
-        });
-      }
-
-      function applyFilters() {
-        const term = search.value.trim().toLowerCase();
-        const focused = document.activeElement;
-
-        const orderedCards = activeFilter === 'all'
-          ? [...cards].sort((a, b) => Number(favorites.has(b.dataset.id)) - Number(favorites.has(a.dataset.id)))
-          : cards;
-        orderedCards.forEach((card, index) => {
-          if (grid.children[index] !== card) grid.insertBefore(card, grid.children[index]);
-        });
-
-        visibleCards = orderedCards.filter(card => {
-          const haystack = `${card.dataset.name} ${card.dataset.tags}`.toLowerCase();
-          const filterMatch = activeFilter === 'all' || (activeFilter === 'favorite' ? favorites.has(card.dataset.id) : card.dataset.tags.split(' ').includes(activeFilter));
-          const show = filterMatch && term.split(/\s+/).every(word => haystack.includes(word));
-          card.classList.toggle('hidden', !show);
-          return show;
-        });
-        count.textContent = `${visibleCards.length} game${visibleCards.length === 1 ? '' : 's'}`;
-        empty.classList.toggle('visible', visibleCards.length === 0);
-        emptyMessage.textContent = activeFilter === 'favorite' && favorites.size === 0
-          ? 'Tap the star on a game to save it here.'
-          : 'No games match your search and filters.';
-        randomButtons.forEach(button => { button.disabled = visibleCards.length === 0; });
-
-        const focusedCard = focused?.closest('.game-card');
-        if (focusedCard) {
-          const nextFocus = visibleCards.includes(focusedCard)
-            ? focused
-            : visibleCards[0]?.querySelector('.favorite') || document.getElementById('clear-filters');
-          if (document.activeElement !== nextFocus) nextFocus.focus({ preventScroll: true });
-        }
-      }
-
-      function setFilter(filter) {
-        activeFilter = filter;
-        filters.forEach(button => {
-          const selected = button.dataset.filter === filter;
-          button.classList.toggle('active', selected);
-          button.setAttribute('aria-pressed', String(selected));
-        });
-        applyFilters();
-      }
-
-      cards.forEach(card => {
-        card.querySelector('.favorite').addEventListener('click', event => {
-          event.preventDefault();
-          const id = card.dataset.id;
-          favorites.has(id) ? favorites.delete(id) : favorites.add(id);
-          save(favoriteKey, [...favorites]);
-          refreshFavorites();
-          applyFilters();
-        });
-      });
-
-      filters.forEach(button => button.addEventListener('click', () => setFilter(button.dataset.filter)));
-      search.addEventListener('input', applyFilters);
-      document.getElementById('clear-filters').addEventListener('click', () => {
-        search.value = '';
-        setFilter('all');
-        search.focus();
-      });
-
-      function trackLaunch(id) {
-        const recent = readRecent().filter(item => item.id !== id);
-        recent.unshift({ id, at: Date.now() });
-        save(recentKey, recent.slice(0, 6));
-
-        const questKey = `arcade_quest_${todayKey()}`;
-        const visited = new Set(readGameIds(questKey));
-        visited.add(id);
-        save(questKey, [...visited]);
-        renderQuest();
-      }
-
-      function trackGameLink(event) {
-        const link = event.target.closest('.track-launch, .track-recent');
-        if (!link) return;
-        trackLaunch(link.dataset.id);
-        if (event.type === 'auxclick' || event.ctrlKey || event.metaKey || event.shiftKey) renderRecent();
-      }
-      document.addEventListener('click', trackGameLink);
-      document.addEventListener('auxclick', event => {
-        if (event.button === 1) trackGameLink(event);
-      });
-
-      function randomLaunch() {
-        if (!visibleCards.length) return;
-        const choice = visibleCards[Math.floor(Math.random() * visibleCards.length)];
-        trackLaunch(choice.dataset.id);
-        window.location.href = choice.querySelector('.card-link').href;
-      }
-      randomButtons.forEach(button => button.addEventListener('click', randomLaunch));
-
-      function relativeTime(timestamp) {
-        const minutes = Math.floor((Date.now() - timestamp) / 60000);
-        if (minutes < 1) return 'just now';
-        if (minutes < 60) return `${minutes}m ago`;
-        const hours = Math.floor(minutes / 60);
-        if (hours < 24) return `${hours}h ago`;
-        return `${Math.floor(hours / 24)}d ago`;
-      }
-
-      function renderRecent() {
-        const recent = readRecent().slice(0, 3).map(item => ({ ...item, game: gameData(item.id) }));
-        document.getElementById('recent').classList.toggle('visible', recent.length > 0);
-        document.getElementById('recent-list').innerHTML = recent.map(({ at, game }) => `<a class="recent-item track-recent" data-id="${game.id}" href="${game.href}"><img class="recent-thumb" src="${game.thumb}" alt=""><span><span class="recent-name">${game.name}</span><span class="recent-time">${relativeTime(at)}</span></span><span class="play-arrow" style="margin-left:auto">→</span></a>`).join('');
-      }
-
-      function renderCollection() {
-        let total = 0;
-        for (const card of cards) {
-          const bits = Number(ArcadeStorage.getItem('arcade_stars_' + card.dataset.id)) & 7;
-          const amount = [1, 2, 4].filter(bit => bits & bit).length;
-          total += amount;
-          card.querySelector('.earned')?.remove();
-          if (!amount) continue;
-          const badge = document.createElement('span');
-          badge.className = 'earned';
-          badge.textContent = '★'.repeat(amount) + '☆'.repeat(3 - amount);
-          badge.setAttribute('aria-label', amount + ' of 3 stars');
-          card.querySelector('.cover').append(badge);
-        }
-        document.getElementById('star-total').textContent = '★ ' + total + ' / ' + cards.length * 3;
-      }
-
-      function renderQuest() {
-        const day = todayKey();
-        const total = Math.min(3, new Set(readGameIds(`arcade_quest_${day}`)).size);
-        document.getElementById('quest-count').textContent = `${total} / 3`;
-        document.getElementById('quest-fill').style.width = `${total / 3 * 100}%`;
-      }
-
-      function spaceBackdrop() {
-        const canvas = document.getElementById('space');
-        const ctx = canvas.getContext('2d');
-        if (!ctx) return;
-        const motion = matchMedia('(prefers-reduced-motion: reduce)');
-        let frame = 0;
-        let w, h, stars, pointerX = .5, pointerY = .5;
-
-        function resize() {
-          const dpr = Math.min(devicePixelRatio || 1, 1.5);
-          w = innerWidth; h = innerHeight;
-          canvas.width = w * dpr; canvas.height = h * dpr;
-          canvas.style.width = `${w}px`; canvas.style.height = `${h}px`;
-          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-          stars = Array.from({ length: Math.min(150, Math.floor(w * h / 8500)) }, () => ({ x: Math.random() * w, y: Math.random() * h, r: Math.random() * 1.25 + .2, a: Math.random() * .55 + .12, z: Math.random() * .75 + .25 }));
-          if (motion.matches) draw();
-        }
-
-        function draw(time = 0) {
-          ctx.clearRect(0, 0, w, h);
-          for (const star of stars) {
-            const x = (star.x + (pointerX - .5) * 14 * star.z + w) % w;
-            const y = (star.y + (pointerY - .5) * 10 * star.z + time * .002 * star.z + h) % h;
-            ctx.globalAlpha = star.a * (.82 + Math.sin(time * .0015 + star.x) * .18);
-            ctx.fillStyle = star.z > .72 ? '#d7ff4f' : '#d9ddff';
-            ctx.beginPath(); ctx.arc(x, y, star.r, 0, Math.PI * 2); ctx.fill();
-          }
-          ctx.globalAlpha = 1;
-          if (!motion.matches) frame = requestAnimationFrame(draw);
-        }
-
-        addEventListener('resize', resize, { passive: true });
-        addEventListener('pointermove', event => {
-          if (motion.matches) return;
-          pointerX = event.clientX / w;
-          pointerY = event.clientY / h;
-        }, { passive: true });
-        motion.addEventListener('change', () => {
-          cancelAnimationFrame(frame);
-          pointerX = pointerY = .5;
-          draw();
-        });
-        resize();
-        if (!motion.matches) draw();
-      }
-
-      refreshFavorites();
-      setFilter('all');
-      renderRecent();
-      renderQuest();
-      renderCollection();
-      addEventListener('storage', renderCollection);
-      addEventListener('pageshow', event => {
-        if (!event.persisted) return;
-        renderCollection();
-        favorites = new Set(readGameIds(favoriteKey));
-        refreshFavorites();
-        applyFilters();
-        renderRecent();
-        renderQuest();
-      });
-      spaceBackdrop();
-    })();
-  </script>
+  <noscript><style>.board, .claw, .find, #lucky-open, .cabin { display: none !important } h1 .vh { position: static; width: auto; height: auto; clip-path: none; font-size: clamp(56px, 11vw, 150px); line-height: 1.2; color: #ff4f68 }</style></noscript>
+  <script src="arcade-storage.js"></script>
+  <script src="assets/home/art.js"></script>
+  <script src="assets/home/home.js"></script>
 </body>
-
 </html>
