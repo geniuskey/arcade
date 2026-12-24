@@ -40,7 +40,7 @@ python -m http.server 8765
 | 아케이드 | Cosmic Snake | 1인 클래식 |
 | 아케이드 | Infinite Stairs | 1인 등반 리듬 액션 |
 | 레이싱 | City Race | 1인 도심 레이싱 |
-| 레이싱 | Offroad Racing | 1인 AI / 2인 대전 |
+| 레이싱 | Offroad Racing | 1인 시즌 레이싱 / 2인 화면 분할 |
 | 어드벤처·생존 | Mine Escape | 1인 탈출 액션 |
 | 어드벤처·생존 | Rio Horror School | 1인 호러 어드벤처 |
 | 어드벤처·생존 | Tank Survival | 1인 웨이브 생존 |
