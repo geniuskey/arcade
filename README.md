@@ -36,7 +36,7 @@ python -m http.server 8765
 | 아케이드 | Nebula Run | 1인 비행 액션 |
 | 아케이드 | Black Hole Eater | 1인 성장 액션 |
 | 아케이드 | Meteor Defense | 1인 디펜스 |
-| 아케이드 | Galaxy Jump | 1인 플랫폼 |
+| 아케이드 | Galaxy Jump | 1인 중력 플랫폼 액션 |
 | 아케이드 | Cosmic Snake | 1인 클래식 |
 | 아케이드 | Infinite Stairs | 1인 등반 리듬 액션 |
 | 레이싱 | City Race | 1인 도심 레이싱 |
