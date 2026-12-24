@@ -37,7 +37,7 @@ python -m http.server 8765
 | 아케이드 | Black Hole Eater | 1인 성장 액션 |
 | 아케이드 | Meteor Defense | 1인 운석 되던지기 방어 액션 |
 | 아케이드 | Galaxy Jump | 1인 중력 플랫폼 액션 |
-| 아케이드 | Cosmic Snake | 1인 클래식 |
+| 아케이드 | Cosmic Snake | 1인 고리 그리기 액션 |
 | 아케이드 | Infinite Stairs | 1인 등반 리듬 액션 |
 | 레이싱 | City Race | 1인 도심 레이싱 |
 | 레이싱 | Offroad Racing | 1인 시즌 레이싱 / 2인 화면 분할 |
