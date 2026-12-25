@@ -66,13 +66,14 @@ python -m http.server 8765
 ```text
 arcade/
 ├─ index.html                 # 홈: 층과 기계 목록
+├─ favicon.ico, icon.png      # 홈의 탭 아이콘(16·32px)과 홈 화면 아이콘(192px)
 ├─ og.jpg                     # 링크 공유용 대표 이미지
 ├─ arcade-storage.js          # 기록·설정 저장과 저장 불가 시 메모리 처리
 ├─ mobile-arcade.js           # 공통 모바일 조작 도우미
 ├─ assets/home/               # 홈의 그림(art.js), 동작(home.js), 모양(home.css), 캐릭터 시트(cast.webp)
 ├─ assets/arcade/             # 공통 시작 화면, 게임별 도전 목표와 배경
 ├─ assets/thumbnails/         # 게임별 WebP 썸네일
-└─ <game-name>/index.html     # 각 게임의 독립 실행 파일
+└─ <game-name>/               # 각 게임의 독립 실행 파일(index.html)과 전용 아이콘(favicon.ico, icon.png), 공유 이미지(og.jpg)
 ```
 
 각 게임은 독립적인 HTML 페이지로 실행됩니다. 공통 시작 화면을 사용하는 게임의 조작 안내와 별 도전 목표는 `assets/arcade/games.js`에서 관리합니다. 게임에서 목표를 달성하면 `ArcadePlay.award(0)`부터 `ArcadePlay.award(2)`까지 해당하는 번호로 별을 기록합니다.
