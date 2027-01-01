@@ -86,6 +86,26 @@
   const strides = new Map();
 
   const play = {
+    key(i) {
+      const hz = 261.63 * 2 ** ([0, 2, 4, 5, 7, 9, 11, 12][i] / 12);
+      tone(hz, 0.9, 0.24, {type: 'triangle'});
+      tone(hz * 2, 0.35, 0.075);
+    },
+    jump() {
+      hiss(740, 0.18, 0.18);
+      tone(140, 0.16, 0.07, { type: 'triangle', to: 315 });
+    },
+    land() {
+      hiss(235, 0.24, 0.65, { type: 'lowpass' });
+      tone(108, 0.17, 0.23, { to: 42 });
+      hiss(1100, 0.09, 0.11, { wait: 0.03 });
+    },
+    knockdown(pan, level) {
+      this.clink(pan, level);
+      hiss(520, 0.15, level * 0.5, { pan });
+      tone(165, 0.28, level * 0.22, { pan, to: 49, wait: 0.1 });
+      hiss(240, 0.32, level * 0.85, { pan, type: 'lowpass', wait: 0.23 });
+    },
     step(kind) {
       // Crouched, bare soles; walking; running
       hiss([420, 150, 200][kind], [0.05, 0.1, 0.11][kind], [0.05, 0.22, 0.5][kind], { type: 'lowpass' });
@@ -94,10 +114,27 @@
     crouch(down) {
       hiss(down ? 500 : 700, 0.16, 0.1);
     },
-    door(pan, level) {
-      hiss(700, 0.45, 0.2 * level, { q: 4, pan });
-      tone(110, 0.3, 0.14 * level, { type: 'sawtooth', to: 82, pan });
-      hiss(220, 0.14, 0.5 * level, { pan, wait: 0.3 });
+    water(flush) {
+      hiss(flush ? 490 : 1900, 1.2, flush ? 0.34 : 0.15, { q: 0.55 });
+      hiss(flush ? 210 : 1050, 0.7, 0.12, { wait: 0.5 });
+    },
+    door(pan, level, opening) {
+      // Latch, then the rollers on the metal track.
+      if (opening) {
+        hiss(2600, 0.09, 0.38 * level, { pan });
+        tone(1280, 0.13, 0.09 * level, { pan, to: 970 });
+      }
+      hiss(630, 0.36, 0.42 * level, { q: 1.8, pan });
+      tone(opening ? 178 : 124, 0.31, 0.07 * level, { type: 'sawtooth', to: opening ? 110 : 202, pan });
+      for (const wait of [0.05, 0.12, 0.19])
+        hiss(1350, 0.095, 0.16 * level, { pan, wait, q: 3 });
+    },
+    doorStop(pan, level, opening) {
+      const impact = level * (opening ? 0.56 : 1);
+      hiss(360, 0.19, 0.68 * impact, { pan });
+      for (const hz of [146, 437, 1013])
+        tone(hz, 0.32, 0.11 * impact, { pan, to: hz * 0.98 });
+      if (!opening) hiss(2200, 0.12, 0.42 * level, { pan, wait: 0.075 });
     },
     hide() {
       hiss(620, 0.2, 0.2, { q: 5 });
@@ -154,6 +191,46 @@
         }
       }
       tone(80, 0.6, 0.35, { to: 45 });
+    },
+    smash() {
+      tone(103,0.32,0.3,{to:28});
+      hiss(470,0.34,0.6);
+      for (const wait of [0.04,0.13,0.22]) hiss(2400,0.09,0.18,{wait});
+    },
+    missile(incoming) {
+      if(incoming){
+        for(const wait of [0,.22,.44])tone(930,.13,.12,{to:690,wait});
+      }else{
+        tone(150,.38,.22,{to:38});
+        hiss(880,.54,.36,{q:.6});
+      }
+    },
+    gunfire(side) {
+      const pan=side*.38;
+      tone(165,.085,.19,{to:39,pan});
+      hiss(1750,.058,.37,{q:.55,pan});
+      hiss(440,.12,.22,{q:.7,pan});
+    },
+    rotor({pan,level}) {
+      for(let i=0;i<6;i++){
+        const wait=i*.08;
+        tone(74,.075,.14*level,{to:39,pan,wait});
+        hiss(230,.072,.21*level,{q:.6,pan,wait});
+      }
+    },
+    metalCrash() {
+      tone(122,.38,.45,{to:34});
+      hiss(530,.53,.62,{q:.6});
+      for(let i=0;i<8;i++){
+        const wait=.04+i*.048,pan=Math.sin(i*5)*.7;
+        tone(470+i*271,.095,.055,{type:'triangle',to:240+i*181,wait,pan});
+        hiss(3200+i*450,.11,.17,{wait,pan});
+      }
+    },
+    pursuit(gap) {
+      const volume=.085*(1-gap/70);
+      tone(550,.4,volume,{type:'triangle',to:980});
+      tone(980,.55,volume,{type:'triangle',to:550,wait:.4});
     },
     alarm() {
       for (let i = 0; i < 4; i++) {

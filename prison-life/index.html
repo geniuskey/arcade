@@ -47,11 +47,15 @@
           <div id="floor"></div>
           <div id="lives" role="img"></div>
         </div>
+        <div id="wanted" hidden role="status"></div>
+        <button id="bagButton" data-act="bag" hidden></button>
+        <button id="crime" data-act="crime" hidden></button>
         <div id="goods">
           <span><img id="item" alt="찾을 물건" /><b id="count"></b></span>
           <span class="book" aria-label="증거"><i></i><b id="papers"></b></span>
           <span id="coins" aria-label="동전"><i></i><b></b></span>
         </div>
+        <div id="shift"><span id="period"></span> <time id="watch"></time><span id="buddy">◆ 동료</span></div>
         <div id="eye" aria-hidden="true"></div>
         <div id="task" hidden></div>
         <div id="stamina" class="full"></div>
@@ -62,6 +66,11 @@
         <div id="hint" hidden></div>
         <div id="toast" role="status" hidden></div>
       </div>
+      <div id="bedActions" hidden>
+        <button id="lieBtn">눕기</button>
+        <button id="sleepBtn">자기</button>
+        <button id="riseBtn">일어나기</button>
+      </div>
       <div id="touch">
         <div id="pad"><div id="knob"></div></div>
         <button id="use" data-act="use" hidden></button>
@@ -70,6 +79,7 @@
           <button data-act="back">뒤돌기</button>
           <button data-act="crouch">앉기</button>
           <button data-act="throw">동전</button>
+          <button data-act="jump">점프</button>
         </div>
       </div>
       <section id="card" role="dialog" aria-modal="true" aria-labelledby="title" hidden>
